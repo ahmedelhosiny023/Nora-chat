@@ -387,6 +387,12 @@ private fun BubbleWordsColumn(
                     text = remember(block.text, searchWord) {
                         richWords(block.text, searchWord)
                     },
+                    // The words never paint past the bubble (Ahmed, 30 Dec): a long number or
+                    // one unbroken word used to push the edge out. They wrap inside the room
+                    // the bubble has, and anything that still cannot fit is clipped at that
+                    // edge rather than drawn over the background.
+                    softWrap = true,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
                     // Each paragraph picks its own direction: an
                     // English sentence with numbers and brackets
                     // inside an Arabic thread keeps its own order
