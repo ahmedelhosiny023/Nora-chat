@@ -965,3 +965,34 @@ launch. Scope of that single action:
 - the `agent_notes` / counters that only exist to record testing.
 After the wipe, `mem_meta.drive_last_pull` is reset so the next sync pulls an empty file rather than the old
 one, and the app's first message starts a new conversation id.
+
+## The streamed lane, and the rule about saying which lane answered
+
+`POST /chat/stream` on nora-ai streams the answer as the model writes it: `delta` events as
+words arrive, then `done` carrying the whole text and its facts. Proved live on version
+`241d73b5` — three deltas arrived at .233, .349 and .413, and `done` at .553, so the words
+were on screen before the answer finished.
+
+Two limits, both deliberate:
+
+- **The streamed lane does not run tools yet.** It answers a plain turn. Tool parity is the
+  next piece of work on it, and it is not optional for long: an answer that cannot act is a
+  worse experience than one that waits.
+- **`useStream` stays off in any shipped build until tools work there.** If it is ever turned
+  on for a test, the app says which lane answered — a toolless answer must never be mistaken
+  for the real one.
+
+The client side is written and off: `NoraApi.postStream` reads the SSE stream and hands each
+piece to a callback; `NoraBrain.Request.onDelta` and `useStream` carry it. A provider is never
+swapped mid-answer: once words are on screen, the answer belongs to that provider.
+
+## Before the app installs or uses any new tool or skill, it checks it
+
+His words, 30 Dec: a popular skill once harvested an API key and spent $700 in an hour, and
+he wants his app to guard against exactly that. So no tool or skill goes live without a check
+of what it can reach, what it sends out, and whether it touches keys or tokens. Anything
+suspicious stops and asks him before use. The shape to be strictest about is a tool that
+wants network access **and** a key. The result is shown in plain words, never a score.
+
+This is part of the tool-adding flow, not a separate feature: the check sits between "the
+agent can add a tool" and "the tool runs".
