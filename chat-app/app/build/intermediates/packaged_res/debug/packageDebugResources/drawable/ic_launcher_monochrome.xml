@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon layer (Android 13+). Same spark geometry, single flat path. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28.10 L59.66,48.34 L73.50,54.00 L59.66,59.66 L54,84.00 L48.34,59.66 L34.50,54.00 L48.34,48.34 Z" />
+</vector>

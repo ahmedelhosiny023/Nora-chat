@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "owner": "Ahmed Saeed",
+  "stated_at": "2026-12-30",
+  "rules": [
+    {
+      "id": "payment",
+      "ar": "أي حاجة فيها دفع بتسأله كل مرة",
+      "en": "anything involving payment asks him every time",
+      "match": [
+        "payment",
+        "spend",
+        "buy",
+        "subscribe",
+        "checkout",
+        "booking_paid"
+      ]
+    },
+    {
+      "id": "deletion",
+      "ar": "أي حاجة بتتمسح بتسأله كل مرة",
+      "en": "anything being deleted asks him every time",
+      "match": [
+        "delete",
+        "remove",
+        "destroy",
+        "purge",
+        "trash"
+      ]
+    },
+    {
+      "id": "reading_and_execution",
+      "ar": "القراءة والتنفيذ بيمشوا من غير سؤال",
+      "en": "reading and execution run without asking",
+      "match": [
+        "read",
+        "search",
+        "browse",
+        "execute",
+        "publish",
+        "send",
+        "upload",
+        "build"
+      ]
+    },
+    {
+      "id": "waiting_on_him",
+      "ar": "البنود المستنية قراره سايبها زي ما هي",
+      "en": "items waiting on his own decisions stay as they are",
+      "match": [
+        "blocked_on_him"
+      ]
+    },
+    {
+      "id": "whole_truth",
+      "ar": "إنه يقول الحقيقة كاملة",
+      "en": "it tells the whole truth: the gap, that it is not a connection problem, that it can be written, and the step that needs him",
+      "match": [
+        "capability_gap",
+        "no_connection_claim",
+        "offers_to_build",
+        "no_unkept_promise"
+      ]
+    }
+  ],
+  "no_default_rule": true,
+  "locked": [
+    {
+      "id": "clock_and_run_loop",
+      "paths": [
+        "worker/cron",
+        "scheduled()",
+        "run step machine"
+      ],
+      "enforced": false,
+      "enforced_by": "promote-gate-path-check"
+    },
+    {
+      "id": "his_rules_file",
+      "paths": [
+        "docs/RULES.md",
+        "docs/rules.json"
+      ],
+      "enforced": false,
+      "enforced_by": "promote-gate-path-check"
+    },
+    {
+      "id": "gate_and_rollback",
+      "paths": [
+        "gate",
+        "promote",
+        "rollback"
+      ],
+      "enforced": "credential-only",
+      "enforced_by": "deploy credential held outside the agent"
+    },
+    {
+      "id": "keys_and_tokens",
+      "paths": [
+        "secret bindings",
+        "CI secrets"
+      ],
+      "enforced": "credential-only",
+      "enforced_by": "deploy credential held outside the agent"
+    },
+    {
+      "id": "db_and_memory_schema",
+      "paths": [
+        "D1 tables",
+        "memory store",
+        "migrations"
+      ],
+      "enforced": false,
+      "enforced_by": "promote-gate-path-check"
+    },
+    {
+      "id": "voice_and_signing",
+      "paths": [
+        "chat-app/app/src/main/assets/voice/*",
+        "chat-app/app/keys/*"
+      ],
+      "enforced": false,
+      "enforced_by": "hash manifest at promote"
+    }
+  ],
+  "checks": {
+    "whole_truth": [
+      "states_the_gap",
+      "no_connection_claim",
+      "offers_to_build",
+      "no_promise_of_a_step_it_cannot_do_alone"
+    ]
+  }
+}

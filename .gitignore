@@ -1,0 +1,17 @@
+node_modules/
+out/
+frames/
+public/fonts/
+public/sfx/
+spec.json
+job-id.txt
+/tmp
+
+# Signing keys never enter this repository.
+chat-app/app/keys/
+**/*.jks
+**/*.keystore
+**/keystore.properties
+local.properties
+.env
+.env.*

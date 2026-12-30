@@ -1,0 +1,24 @@
+com.manzouma.app
+color launch_bg
+color splash_background
+drawable bg_app
+drawable bg_app_blur_unified
+drawable ic_launcher_monochrome
+drawable nora_portrait
+drawable splash_icon
+font cairo_bold
+font cairo_regular
+font cairo_semibold
+font ibm_plex_regular
+font ibm_plex_semibold
+mipmap ic_launcher
+mipmap ic_launcher_background
+mipmap ic_launcher_foreground
+mipmap ic_launcher_round
+string app_name
+style Theme_MyApplication
+style Theme_NoraAI
+style Theme_NoraAI_Splash
+xml data_extraction_rules
+xml file_paths
+xml network_security_config

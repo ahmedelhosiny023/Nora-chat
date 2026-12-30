@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The app talks to one HTTPS host and nothing else: cleartext is off everywhere, and no
+  user certificate is trusted, so nothing on the phone can stand in the middle of a reply.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

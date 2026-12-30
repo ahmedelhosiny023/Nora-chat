@@ -1,0 +1,4 @@
+<resources>
+    <!-- Launcher label, exactly as he wants it. -->
+    <string name="app_name">NORA AI</string>
+</resources>

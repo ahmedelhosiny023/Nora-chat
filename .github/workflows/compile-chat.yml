@@ -1,0 +1,85 @@
+name: compile-chat
+
+# Compile check for the Nora AI chat app under chat-app/. This workflow deliberately does
+# NOT assemble an APK: no assembleDebug, no assembleRelease, no signing. The one thing it
+# uploads is the PNG screenshots the Robolectric shot tests write - pictures of the real
+# composables, never a build.
+
+on:
+  push:
+    branches: [main]
+    paths: ['chat-app/**', '.github/workflows/compile-chat.yml']
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chat-app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      # The runner image already ships the Android SDK; the setup-android action fails on the
+      # current SDK repo because its default package list still asks for "tools", which no
+      # longer exists. Using the preinstalled sdkmanager avoids that and pins exactly what the
+      # project asks for.
+      - name: Install the platform the project pins
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "sdk.dir=$SDK" > local.properties
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SM" ]; then SM="$SDK/cmdline-tools/16.0/bin/sdkmanager"; fi
+          yes | "$SM" --licenses > /dev/null 2>&1 || true
+          "$SM" "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile the app Kotlin
+        run: sh ./gradlew :app:compileDebugKotlin --no-daemon --console=plain
+      - name: Lint the app
+        run: sh ./gradlew :app:lintDebug --no-daemon --console=plain
+      # The project's own tests, all of them: the shot tests that draw the real composables,
+      # and the loop tests. A test that needs a live token skips itself when there is none.
+      - name: The project's own tests
+        run: sh ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+      # The loop's own tests: the guard that refuses a change to the loop, the restore point, and
+      # the self-check that undoes a red merge. They run here so a change to the loop cannot
+      # arrive without them passing.
+      - name: The loop's own tests
+        working-directory: .
+        run: python3 scripts/selfdev/test_selfdev.py
+      - name: Dependency vulnerability scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan-ref: chat-app
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+      - name: Secret scan
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          extra_args: --only-verified
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chat-shots
+          path: chat-app/app/build/shots/*.png
+          if-no-files-found: warn
+      # A failing test names itself in its own report; the report comes back with the run so
+      # the failure can be read instead of guessed at.
+      - name: Keep the test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: chat-app/app/build/reports/tests/**
+          if-no-files-found: warn
