@@ -11,7 +11,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.telecom.TelecomManager
 import com.manzouma.app.chat.VoiceRecorder
-import com.manzouma.app.voice.NoraVoice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -75,16 +74,16 @@ class CallBridge(private val context: Context) {
         "ما قدرتش أشغّل السماعة: " + (error.message ?: "سبب غير معروف")
     }
 
-    /** Says one sentence out loud into the call. */
+    /**
+     * Says one sentence out loud into the call.
+     *
+     * There is no speech engine on the phone any more: the voice lives on the server, and a
+     * phone call is not a place the server can speak into yet. The honest answer is that it
+     * cannot, said plainly, instead of a silence he would take for a fault.
+     */
     suspend fun say(text: String): String = withContext(Dispatchers.IO) {
         if (text.isBlank()) return@withContext "مفيش كلام أقوله."
-        val out = File(context.cacheDir, "call-ask.wav")
-        val spoken = runCatching { NoraVoice(context, kotlinx.coroutines.GlobalScope).speak(text, out) }
-            .getOrElse { error ->
-                return@withContext "ما قدرتش أجهّز الكلام: " + (error.message ?: "سبب غير معروف")
-            }
-        val played = play(spoken)
-        if (played) "قلت: «" + text + "»" else "جهّزت الكلام بس ما اتشغّلش على السماعة."
+        "مفيش صوت على التلفون دلوقتي، فما أقدرش أتكلم في المكالمة."
     }
 
     /** Records the room for a few seconds and gives back what was heard. */

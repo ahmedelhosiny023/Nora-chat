@@ -75,7 +75,6 @@ class ChatOnlyActivity : ComponentActivity() {
         com.manzouma.app.data.VerifyLayer.attach(applicationContext)
         com.manzouma.app.data.JobsTools.attach(applicationContext)
         com.manzouma.app.data.HealthTools.attach(applicationContext)
-        com.manzouma.app.data.VoiceTools.attach(applicationContext)
         com.manzouma.app.data.SendFailure.attach(applicationContext)
         com.manzouma.app.data.SoundTools.attach(applicationContext)
         com.manzouma.app.data.StyleTools.attach(applicationContext)

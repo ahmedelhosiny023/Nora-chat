@@ -38,9 +38,6 @@ sealed interface ToolAct {
     data class ProjectRead(val path: String) : ToolAct
     object ProjectReviewAct : ToolAct
     object ImageTextAct : ToolAct
-    data class VoiceTalk(val action: String) : ToolAct
-    // Her answer, spoken: the words stay in the thread and the sound arrives beside them.
-    data object SpeakReply : ToolAct
     data class ChannelStudyAct(val channel: String, val retention: String) : ToolAct
     data class AccountSetupAct(val platform: String) : ToolAct
     data class YouTubeUploadAct(val title: String, val privacy: String) : ToolAct
@@ -214,10 +211,6 @@ object ToolActs {
         }
         "project_review" -> ToolAct.ProjectReviewAct
         "image_text" -> ToolAct.ImageTextAct
-        // Live talk is its own tool now. «voice_talk» is the answer spoken, which is what he
-        // means when he asks for a voice reply; the live loop keeps its own name.
-        "voice_live" -> ToolAct.VoiceTalk(args.optString("action", "start").trim().lowercase())
-        "voice_talk" -> ToolAct.SpeakReply
         "account_setup" -> {
             val platform = args.optString("platform").trim()
             if (platform.isBlank()) {

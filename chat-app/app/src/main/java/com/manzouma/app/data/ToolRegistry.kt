@@ -225,7 +225,7 @@ class ToolRegistry(context: Context) {
                 PlaceTools.SPECS + PaymentTools.SPECS + BackgroundTools.SPECS +
                 SignTools.SPECS + VerifyLayer.SPECS + MotionTools.SPECS +
                 QuranVideo.SPECS + ImageTools.SPECS + JobsTools.SPECS + HealthTools.SPECS +
-                VoiceTools.SPECS + SoundTools.SPECS + AdVideo.SPECS + StyleTools.SPECS + VaultTools.SPECS + DecisionTools.SPECS + RegistryTools.SPECS + AccountTools.SPECS + PlanTools.SPECS + RenderTools.SPECS + Pipeline.SPECS + CommandTools.SPECS + ReplyEngine.SPECS + WebSearch.SPECS + GitHubRepos.SPECS + DepsTools.SPECS + ParallelJobs.SPECS + RepairTools.SPECS
+                SoundTools.SPECS + AdVideo.SPECS + StyleTools.SPECS + VaultTools.SPECS + DecisionTools.SPECS + RegistryTools.SPECS + AccountTools.SPECS + PlanTools.SPECS + RenderTools.SPECS + Pipeline.SPECS + CommandTools.SPECS + ReplyEngine.SPECS + WebSearch.SPECS + GitHubRepos.SPECS + DepsTools.SPECS + ParallelJobs.SPECS + RepairTools.SPECS
             ).toMutableList()
 
     private companion object {
@@ -405,18 +405,6 @@ class ToolRegistry(context: Context) {
                 ToolKind.PHONE, "channel_study",
                 listOf(ToolInput("channel", "text"), ToolInput("retention", "text", required = false)),
                 returns = "text"
-            ),
-            ToolSpec(
-                "voice_talk", "ابعت الجواب بصوت",
-                "بتحوّل جوابها لرسالة صوتية تسمعها — الكلام بيفضل في المحادثة زي ما هو، والصوت بيوصل " +
-                    "جنبه. دي اللي بتستخدمها لما يقول «بصوتك» أو «عايز أسمعك»",
-                ToolKind.PHONE, "voice_talk", emptyList(), returns = "file"
-            ),
-            ToolSpec(
-                "voice_live", "اتكلم معاها بصوتك",
-                "بتفتح حلقة كلام حية: بتسمعك وأنت بتتكلم، بتحوّل صوتك لكلام، وبترد عليك بصوتها — " +
-                    "من غير ما تسجّل وتقف وتستنى. لو قلت «قفل» بتقفل",
-                ToolKind.PHONE, "voice_live", listOf(ToolInput("action", "text", required = false)), returns = "text"
             ),
             ToolSpec(
                 "image_text", "اقرا النص من صورة",

@@ -44,90 +44,6 @@ import com.manzouma.app.ui.components.springPressable
  * and nothing splits the list in two (his correction, 30 Dec).
  */
 @Composable
-private fun VoicePickerRow(language: AppLanguage) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val open = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val current = androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf(
-            com.manzouma.app.data.VoiceCatalog.DEFAULT to com.manzouma.app.data.VoiceCatalog.LOCAL
-        )
-    }
-    androidx.compose.runtime.LaunchedEffect(context) {
-        val stored = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { com.manzouma.app.data.VoiceSettings.of(context).speaksWith() }.getOrNull()
-        }
-        if (stored != null) {
-            current.value = stored.second.ifBlank { com.manzouma.app.data.VoiceCatalog.DEFAULT } to stored.first
-        }
-    }
-    val choice = com.manzouma.app.data.VoiceCatalog.find(current.value.first)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.06f))
-            .clickable { open.value = !open.value }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = BiText("الصوت", "Voice").get(language),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.66f)
-        )
-        Spacer(Modifier.weight(1f))
-        Text(
-            text = current.value.first + (choice?.needs?.let { " · " + it.get(language) } ?: ""),
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = Color.White,
-            modifier = Modifier.testTag("settings_voice_current")
-        )
-    }
-    if (open.value) {
-        com.manzouma.app.data.VoiceCatalog.all().forEach { voice ->
-            val picked = voice.id == current.value.first
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = if (picked) 0.12f else 0.04f))
-                    .clickable {
-                        current.value = voice.id to voice.engine
-                        open.value = false
-                        scope.launch {
-                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                com.manzouma.app.data.VoiceSettings.of(context)
-                                    .choose(voice.engine, voice.id)
-                            }
-                        }
-                    }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = voice.id,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = voice.needs.get(language),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.6f)
-                )
-            }
-        }
-    }
-}
-
-/**
- * «الإعدادات»: the sheet the three dots open. The persona is the part he chooses: her
- * name, the dialect she answers in, her mood and her voice. Nothing here changes the chat's
- * own look; these are words she uses, not a new surface.
- */
-@Composable
 fun SettingsSheet(
     persona: Persona,
     language: AppLanguage = AppLanguage.AR,
@@ -204,7 +120,6 @@ fun SettingsSheet(
                     // One list, one setting, and the voice he picks is the voice she speaks
                     // with. It used to be a fixed word that read nothing; it is now read from
                     // the app's own file and he can change it here.
-                    VoicePickerRow(language = language)
 
                     Spacer(Modifier.height(16.dp))
                     // The one door to the permissions, the vault and his machine. A row, not

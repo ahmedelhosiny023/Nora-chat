@@ -60,14 +60,11 @@ import com.manzouma.app.data.VideoBrief
 import com.manzouma.app.data.Chain
 import com.manzouma.app.data.ToolAsks
 import com.manzouma.app.data.ToolRegistry
-import com.manzouma.app.data.VoiceAsks
 import com.manzouma.app.data.PlanDoc
 import com.manzouma.app.data.AccountSetup
 import com.manzouma.app.data.YouTubeUpload
 import com.manzouma.app.data.ChannelStudy
 import com.manzouma.app.data.ImageText
-import com.manzouma.app.voice.LiveTalk
-import com.manzouma.app.voice.PhoneEars
 import com.manzouma.app.data.PhoneOcr
 import com.manzouma.app.data.ProjectReview
 import com.manzouma.app.data.PlanTools
@@ -80,7 +77,6 @@ import com.manzouma.app.data.chatTimeLabel
 import com.manzouma.app.net.MediaApi
 import com.manzouma.app.net.UrlCheck
 import com.manzouma.app.docs.DocWriter
-import com.manzouma.app.voice.NoraVoice
 import com.manzouma.app.ui.screens.ChatActions
 import org.json.JSONObject
 import kotlinx.coroutines.CoroutineScope
@@ -105,16 +101,10 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
     // Where a result file lands: inside the chat's own folder, so it is a message like any other.
     private val mediaFolder = File(appContext.filesDir, "chat/media")
     private val mediaJobs = MediaJobs(scope, mediaFolder)
-    private val voice = NoraVoice(appContext, scope)
 
     /** The live conversation, once he starts one: the ears stay open between turns. */
-    private var liveTalk: LiveTalk? = null
-    private var lastSpokenText: String = ""
-    private var lastSpokenAtMs: Long = 0L
-    private var livePlayer: android.media.MediaPlayer? = null
 
     /** Whether her answer comes back as speech as well as text. He changes it by saying so. */
-    private var liveVoice = true
 
     // What she remembers, and the Drive folder the same memory is copied into.
     private val memoryStore = MemoryStore(appContext)
@@ -193,14 +183,6 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
         }
         restoreFromDrive()
         syncTools()
-        // The voice engine is loaded at open, not at the first spoken answer: the copy out of
-        // the bundle and the three ONNX sessions take long enough that the first reply looked
-        // silent.
-        scope.launch {
-            runCatching { voice.warmUp() }.onFailure {
-                com.manzouma.app.voice.VoiceLog.note(appContext, "warmUp: " + (it.message ?: it.toString()))
-            }
-        }
         // Whatever was waiting for him while the phone was locked, broken or offline is here the
         // moment the app opens: the queue is the app's own and nothing expires.
         DecisionQueue.attach(appContext)
@@ -879,19 +861,6 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
                 toolRegistry.remove(tool.id)
                 addNora(BiText("تم الحذف.", "Removed."), null, topicId)
             }
-            return
-        }
-        // «حوّليها لنص» / «فرّغيلي الصوت»: the last voice note, transcribed by asking.
-        if (VoiceAsks.asksForTranscription(trimmed)) {
-            transcribeLastVoice(message, topicId)
-            return
-        }
-        // «اقرأيلي النص ده» / «حوّلي النص ده لصوت»: her voice on words that are not a reply.
-        VoiceAsks.readAloud(
-            trimmed,
-            messages.lastOrNull { !it.isFromNora && !it.deletedForMe }?.text?.ar
-        )?.let { words ->
-            speakText(words, topicId)
             return
         }
         // «افتحي الذاكرة» / «اقفلي»: a page he asked for opens, and nothing goes to the model.
@@ -1643,23 +1612,10 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
                         requestId = message.id,
                         selfFacts = com.manzouma.app.data.SelfFacts.of(
                             toolCount = toolRegistry.all().size,
-                            voiceReady = voice.isReady,
-                            memoryCount = memoryStore.all().size,
-                            connected = emptyList(),
-                            // Read from the phone, not assumed: the files, the chosen voice, and
-                            // whether the engine actually loaded. She answered "everything is
-                            // fine" about a voice she had never looked at (30 Dec).
-                            voiceModel = if (com.manzouma.app.voice.VoiceModels.isReady(appContext)) {
-                                "ملفات الصوت موجودة على التلفون"
-                            } else {
-                                "ملفات الصوت مش موجودة على التلفون"
-                            },
-                            voiceSelected = com.manzouma.app.data.VoiceSettings.of(appContext)
-                                .speaksWith().let { (engine, voice) ->
-                                    voice.ifBlank { com.manzouma.app.data.VoiceCatalog.DEFAULT } +
-                                        if (engine == "cloud") " (Gemini)" else " (على التلفون)"
-                                },
-                            voiceEngine = if (voice.isReady) "المحرك محمّل وجاهز" else "المحرك مش محمّل"
+                            voiceReady = false,
+                            voiceModel = "مفيش محرك صوت على التلفون",
+                            voiceSelected = "الصوت على السيرفر",
+                            voiceEngine = "مفيش محرك محلي"
                         )
                     )
                 )
@@ -2118,47 +2074,6 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
                                 )
                             }
                         }
-                        is ToolAct.SpeakReply -> {
-                            // «بصوتك»: the answer already in the thread, made audible. The words
-                            // are not repeated and nothing new is said - only the sound arrives.
-                            val spoken = reply.text.ifBlank {
-                                messages.lastOrNull { it.isFromNora && it.text.ar.isNotBlank() }
-                                    ?.text?.ar.orEmpty()
-                            }
-                            speakReply(spoken, message.topicId ?: message.id)
-                        }
-                        is ToolAct.VoiceTalk -> {
-                            if (act.action == "stop" || act.action == "قفل") {
-                                addNora(
-                                    liveTalk?.end() ?: BiText(
-                                        "إحنا مش بنتكلم دلوقتي.",
-                                        "We are not talking right now."
-                                    ),
-                                    null,
-                                    message.topicId
-                                )
-                                liveTalk = null
-                            } else if (!PhoneEars.available(appContext)) {
-                                addNora(
-                                    BiText(
-                                        "التلفون ده ما فيهوش محرك كلام مدمج، فما أقدر أسمعك من هنا. " +
-                                            "لو تحب، ابعتلي رسالة صوتية وأنا أسمعها.",
-                                        "This phone has no built-in speech recogniser, so I cannot hear you live. " +
-                                            "Send me a voice note and I will listen to it."
-                                    ),
-                                    null,
-                                    message.topicId
-                                )
-                            } else {
-                                val talk = liveTalk ?: LiveTalk(
-                                    scope = scope,
-                                    speak = { reply -> speakLive(reply, message.topicId) },
-                                    answer = { heard -> liveAnswer(heard) },
-                                    stopSpeaking = { liveStop() }
-                                ).also { liveTalk = it }
-                                addNora(talk.begin(PhoneEars(appContext)), null, message.topicId)
-                            }
-                        }
                         ToolAct.ImageTextAct -> {
                             addNora(
                                 ImageText.read(PhoneOcr(appContext), attached),
@@ -2363,10 +2278,6 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
                     // His voice note is answered with a voice note: that is what he asked for,
                     // three times tonight. A spoken reply is never the only copy - the words
                     // are already in the thread above it.
-                    val heardByVoice = message.attachment?.kind == ChatAttachmentKind.VOICE
-                    if (heardByVoice || asksForVoice(message.text.ar.ifBlank { message.text.en })) {
-                        speakReply(reply.text, message.topicId ?: message.id)
-                    }
                     asksForDocument(message.text.ar.ifBlank { message.text.en })?.let { kind ->
                         writeDocument(reply.text, kind, message.topicId ?: message.id)
                     }
@@ -2655,65 +2566,6 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
         transcribe(note)
     }
 
-    /** Her voice on words that are not a reply: the approved voice, and a voice note in the thread. */
-    private fun speakText(text: String, topicId: String?) {
-        if (text.isBlank()) return
-        scope.launch {
-            try {
-                val file = File(mediaFolder, "nora-read-" + System.currentTimeMillis() + ".wav")
-                voice.speak(text, file)
-                addNora(BiText("هيدي القراءة.", "Here it is, read aloud."), file, topicId)
-            } catch (cancel: kotlinx.coroutines.CancellationException) {
-                throw cancel
-            } catch (error: Exception) {
-                // The words are the point: a voice that cannot be made never costs him the text
-                // he asked to hear. The reason goes to the app's log, not into the chat.
-                addNora(BiText(text, text), null, topicId)
-                com.manzouma.app.voice.VoiceLog.note(appContext, "speakText: " + (error.message ?: error.toString()))
-            }
-        }
-    }
-
-    /**
-     * He asked to hear her: «صوت», «بصوتك», «كلمني», «بالفون», «مش شات» or the word in English.
-     * The cues live in VoiceAsks so the rule is one place and is tested there.
-     */
-    private fun asksForVoice(text: String): Boolean =
-        com.manzouma.app.data.VoiceAsks.wantsVoiceReply(text)
-
-    /**
-     * The answer, spoken. The voice is made on the phone and lands as an ordinary voice note,
-     * so it plays and saves like anything he records himself.
-     */
-    private fun speakReply(text: String, topicId: String?) {
-        if (text.isBlank()) return
-        // One answer, one voice note: the tool and the automatic voice reply can both reach
-        // here in the same turn, and he must not get the same note twice.
-        val now = System.currentTimeMillis()
-        if (text == lastSpokenText && now - lastSpokenAtMs < 5000L) return
-        lastSpokenText = text
-        lastSpokenAtMs = now
-        scope.launch {
-            try {
-                val file = File(mediaFolder, "nora-voice-" + System.currentTimeMillis() + ".wav")
-                voice.speak(text, file)
-                addNora(
-                    BiText("هيدي رسالة صوتية.", "Here is a voice note."),
-                    file,
-                    topicId
-                )
-            } catch (cancel: kotlinx.coroutines.CancellationException) {
-                throw cancel
-            } catch (error: Throwable) {
-                // His decision, 30 Dec: he asked for a voice, so he is told that it did not come.
-                // One short sentence and nothing else - no reason, no error text, no step names -
-                // and the reason goes to the app's own log where it can be read.
-                com.manzouma.app.voice.VoiceLog.note(appContext, "speakReply: " + (error.message ?: error.toString()))
-                addNora(com.manzouma.app.voice.VoiceFailure.NOT_THIS_TIME, null, topicId)
-            }
-        }
-    }
-
     /** "ملف وورد" or "PDF": which document he asked for, or null. */
     private fun asksForDocument(text: String): String? {
         val lowered = text.lowercase()
@@ -2850,77 +2702,4 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
         val PDF_ASKS = listOf("pdf", "بي دي اف", "بيدياف")
         val WORD_ASKS = listOf("وورد", "word", "docx", "مستند")
     }
-    /** Her half of the live conversation: the answer itself, from the same model as the chat. */
-    private suspend fun liveAnswer(heard: String): String {
-        answerModeFrom(heard)
-        val body = JSONObject().apply {
-            put("text", heard)
-            put("deep", false)
-            put("history", org.json.JSONArray())
-            put("persona", JSONObject().apply {
-                put("name", personaStore.persona.name)
-                put("dialect", personaStore.persona.dialect.wire)
-                put("mood", personaStore.persona.mood)
-                put("voice", personaStore.persona.voice)
-            })
-            put("memory", org.json.JSONArray())
-            put("tools", org.json.JSONArray())
-        }
-        val answer = runCatching { com.manzouma.app.net.NoraApi.post("/chat", body) }.getOrNull()
-            ?: return ""
-        return answer.optString("reply").trim()
-    }
-
-    /**
-     * Her answer inside the live conversation. It always lands in the chat as a message, and it
-     * is also spoken when his answer mode is voice — he switches between the two by saying so,
-     * the same way he says anything else.
-     */
-    private suspend fun speakLive(text: String, topicId: String?) {
-        if (text.isBlank()) return
-        addNora(BiText(text, text), null, topicId)
-        if (!liveVoice) return
-        runCatching {
-            val file = File(mediaFolder, "nora-live-" + System.currentTimeMillis() + ".wav")
-            voice.speak(text, file)
-            playAndWait(file)
-            addNora(BiText("هيدي رسالة صوتية.", "Here is a voice note."), file, topicId)
-        }
-    }
-
-    /** His own words choose the answer mode, mid-conversation, with no setting to find. */
-    private fun answerModeFrom(heard: String) {
-        liveVoice = com.manzouma.app.data.AnswerMode.from(heard, liveVoice)
-    }
-
-    /** Plays her answer and waits for it to finish, so the next turn does not talk over it. */
-    private suspend fun playAndWait(file: File) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val player = android.media.MediaPlayer()
-        livePlayer = player
-        try {
-            player.setDataSource(file.path)
-            player.prepare()
-            val done = kotlinx.coroutines.CompletableDeferred<Unit>()
-            player.setOnCompletionListener { done.complete(Unit) }
-            player.setOnErrorListener { _, _, _ -> done.complete(Unit); true }
-            player.start()
-            kotlinx.coroutines.withTimeoutOrNull(120_000) { done.await() }
-        } catch (cancel: kotlinx.coroutines.CancellationException) {
-            throw cancel
-        } catch (error: Exception) {
-            // Nothing to play, nothing to say about it: the loop goes on listening.
-        } finally {
-            runCatching { player.release() }
-            if (livePlayer === player) livePlayer = null
-        }
-    }
-
-    /** He spoke over her: her voice stops where it is. */
-    private fun liveStop() {
-        val player = livePlayer ?: return
-        livePlayer = null
-        runCatching { player.stop() }
-        runCatching { player.release() }
-    }
-
 }

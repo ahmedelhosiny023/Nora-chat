@@ -22,10 +22,6 @@ object ToolCalls {
      * below. A tool with no place here is the one thing the registry must never advertise.
      */
     fun handles(target: String): Boolean {
-        // The two voice acts are decided by the phone, not run as calls: voice_talk speaks the
-        // answer and voice_live opens the live loop. Sending them down the call path is what
-        // made a voice request die in the settings dispatcher.
-        if (target == "voice_talk" || target == "voice_live") return false
         val prefixes = listOf(
             "plan_", "accounts_", "account_", "registry_", "vault_", "style_", "sfx_",
             "voice_", "health_", "job_", "motion_", "quran_", "bg_", "pay_", "place_",
@@ -204,15 +200,6 @@ object ToolCalls {
             )
             return if (spec.target == "ad_video") AdVideo.run(spec.target, values)
             else SoundTools.run(spec.target, values)
-        }
-        if (spec.kind == ToolKind.PHONE && spec.target.startsWith("voice_")) {
-            val values = valuesOf(spec, args)
-            val missing = missing(spec, values)
-            if (missing.isNotEmpty()) return BiText(
-                "لأداة «" + spec.title + "» ناقص: " + missing.joinToString("، ") + ".",
-                "The tool \"" + spec.title + "\" still needs: " + missing.joinToString(", ") + "."
-            )
-            return VoiceTools.run(spec.target, values)
         }
         if (spec.kind == ToolKind.PHONE && spec.target.startsWith("health_")) {
             val values = valuesOf(spec, args)
