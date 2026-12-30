@@ -50,7 +50,15 @@ object NoraBrain {
         val selfFacts: Map<String, String> = emptyMap(),
         // The id of his message: the same id on a retry, so the worker answers once and never
         // runs the same reminder or send twice.
-        val requestId: String? = null
+        val requestId: String? = null,
+        // Words as they arrive. When this is set and [useStream] is on, the answer is read from
+        // the worker's stream and each piece is handed here as it lands, so the bubble fills
+        // in instead of waiting for the whole reply.
+        val onDelta: ((String) -> Unit)? = null,
+        // Off until the streamed lane can do everything the plain one does. The worker's
+        // /chat/stream answers a plain turn today; it does not run tools yet, and a turn that
+        // silently loses its tools is worse than a turn that waits.
+        val useStream: Boolean = false
     )
 
     /** A tool the phone runs itself: she asked for it, and only the phone has the picture. */
@@ -89,6 +97,15 @@ object NoraBrain {
     internal var poster: suspend (JSONObject, (() -> Unit)?) -> JSONObject = { body, onSent ->
         NoraApi.post("/chat", body, onSent)
     }
+
+    /**
+     * The same call, answered as it is written. A property for the same reason as [poster]: a
+     * test can stand in front of it and count what was asked for.
+     */
+    internal var streamer: suspend (JSONObject, (() -> Unit)?, (String) -> Unit) -> JSONObject =
+        { body, onSent, onDelta ->
+            NoraApi.postStream("/chat/stream", body, onDelta)
+        }
 
     /**
      * The answer to one message. Everything that costs work - the record search, the picture
@@ -171,7 +188,12 @@ object NoraBrain {
         var answer: JSONObject
         while (true) {
             try {
-                answer = poster(body, request.onSent)
+                val delta = request.onDelta
+                answer = if (request.useStream && delta != null && request.attachment == null) {
+                    streamer(body, request.onSent, delta)
+                } else {
+                    poster(body, request.onSent)
+                }
                 break
             } catch (error: Exception) {
                 if (attempt >= retryWaitsMs.size || !worthAnotherTry(error)) throw error

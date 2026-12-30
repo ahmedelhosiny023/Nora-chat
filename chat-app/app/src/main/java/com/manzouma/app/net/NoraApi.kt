@@ -127,6 +127,96 @@ object NoraApi {
      * Base64 in JSON costs a third more and the worker refuses a body past its cap, so a big
      * file goes up as itself, streamed from the file: the phone never holds a second copy.
      */
+    /**
+     * The same call as [post], answered as it is written.
+     *
+     * The worker sends Server-Sent Events: `delta` for each piece of the answer as the model
+     * produces it, then `done` carrying the whole answer and its facts, or `error`. Each piece
+     * goes to [onDelta] the moment it arrives, so the bubble fills in instead of sitting empty
+     * until the end. The return value is the `done` object - the same shape [post] returns -
+     * so nothing downstream needs a second code path.
+     *
+     * A refusal before the stream starts is thrown as [HttpException], exactly like [post], so
+     * the retry rules in NoraBrain apply unchanged.
+     */
+    suspend fun postStream(
+        path: String,
+        body: JSONObject,
+        onDelta: (String) -> Unit
+    ): JSONObject = withContext(Dispatchers.IO) {
+        if (!AppConfig.isConfigured) throw NotConfigured()
+        val url = URL(AppConfig.baseUrl.trimEnd('/') + path)
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = AppConfig.CONNECT_TIMEOUT_MS
+            // A streamed answer can think for a long time before its first word.
+            readTimeout = 300_000
+            useCaches = false
+            doOutput = true
+            setRequestProperty("Authorization", "Bearer " + AppConfig.APP_TOKEN)
+            setRequestProperty("Accept", "text/event-stream")
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        }
+        try {
+            connection.outputStream.use { out ->
+                out.write(body.toString().toByteArray(Charsets.UTF_8))
+                out.flush()
+            }
+            val code = connection.responseCode
+            if (code == 401 || code == 403) AuthState.tokenRefused()
+            if (code !in 200..299) {
+                val text = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                throw HttpException(code, text)
+            }
+            AuthState.accepted()
+            var done: JSONObject? = null
+            var failure: String? = null
+            val reader = connection.inputStream.bufferedReader(Charsets.UTF_8)
+            var event = ""
+            var data = StringBuilder()
+            fun flushEvent() {
+                if (event.isEmpty() && data.isEmpty()) return
+                val payload = data.toString().trim()
+                if (payload.isNotEmpty()) {
+                    when (event) {
+                        "delta" -> runCatching {
+                            val piece = JSONObject(payload).optString("text")
+                            if (piece.isNotEmpty()) onDelta(piece)
+                        }
+                        "done" -> runCatching { done = JSONObject(payload) }
+                        "corrected" -> runCatching {
+                            val whole = JSONObject(payload).optString("text")
+                            if (whole.isNotEmpty()) onDelta(whole)
+                        }
+                        "error" -> runCatching {
+                            failure = JSONObject(payload).optString("error").ifBlank { "the answer did not come" }
+                        }
+                    }
+                }
+                event = ""
+                data = StringBuilder()
+            }
+            reader.use { input ->
+                while (true) {
+                    val line = input.readLine() ?: break
+                    when {
+                        line.isEmpty() -> flushEvent()
+                        line.startsWith("event:") -> event = line.removePrefix("event:").trim()
+                        line.startsWith("data:") -> {
+                            if (data.isNotEmpty()) data.append('\n')
+                            data.append(line.removePrefix("data:").trim())
+                        }
+                    }
+                }
+                flushEvent()
+            }
+            failure?.let { throw IOException(it) }
+            done ?: throw IOException("the answer stopped before it finished")
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun postFile(path: String, file: File, mime: String, name: String): JSONObject =
         withContext(Dispatchers.IO) {
             if (!AppConfig.isConfigured) throw NotConfigured()
