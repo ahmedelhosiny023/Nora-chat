@@ -959,18 +959,7 @@ internal fun menuEntries(
             }
             add(MenuEntry("حذف", "Delete", "chat_action_delete", Color(0xFFFF6B6B)) { onDeleteForMe() })
             add(MenuEntry("تحديد", "Select", "chat_action_select", Color(0xFF35D6F2)) { onSelect() })
-            // بند ٢٢: الضغط المطول بيفتح القايمة، ومنها الكلام نفسه يتحدد ويتنسخ. A voice note
-            // has no words of its own, so «تحديد نص» is not offered there: it would read as a
-            // second «تحديد» and there would be nothing to select.
-            val hasText = message.text.ar.isNotBlank() || message.text.en.isNotBlank()
-            if (hasText) {
-                add(
-                    MenuEntry(
-                        "تحديد نص", "Select text", "chat_action_select_text",
-                        Color(0xFF35D6F2)
-                    ) { onSelectText() }
-                )
-            }
+            // His word, 30 Dec: one select entry, not two. «تحديد نص» went; «تحديد» stays.
             // بند ٦: تحويل — نسخة من الرسالة في الشات نفسه، ومكتوب فوقها من مين.
             add(MenuEntry("تحويل", "Forward", "chat_action_forward", Color(0xFF35D6F2)) { onForward() })
             // شاشة التفاصيل: الوقت الكامل والحالة ومعلومات المرفق.
