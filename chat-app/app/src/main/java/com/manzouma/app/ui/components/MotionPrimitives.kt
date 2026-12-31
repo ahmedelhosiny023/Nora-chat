@@ -61,6 +61,8 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -135,6 +137,8 @@ fun Modifier.springPressable(
     val currentOnPressCancel by rememberUpdatedState(onPressCancel)
     val currentOnClick by rememberUpdatedState(onClick)
     val longPressed = remember { mutableStateOf(false) }
+    // Every button answers the finger (Ahmed: haptic feedback).
+    val haptic = LocalHapticFeedback.current
     // A quick tap lifts the finger before the dip has travelled. Finish the dip, then
     // settle back, so every tap shows the same press.
     // The lift springs the control back on Ahmed's press spring (damping 0.85,
@@ -146,7 +150,9 @@ fun Modifier.springPressable(
     LaunchedEffect(source) {
         source.interactions.collectLatest { interaction ->
             when (interaction) {
-                is PressInteraction.Press -> if (watchesLongPress) {
+                is PressInteraction.Press -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (watchesLongPress) {
                     coroutineScope {
                         longPressed.value = false
                         // The dip is instant, not animated: the control is at 0.97 on the
@@ -161,6 +167,7 @@ fun Modifier.springPressable(
                 } else {
                     currentOnPress?.invoke()
                     scale.snapTo(Motion.PRESS_SCALE)
+                }
                 }
                 is PressInteraction.Cancel -> {
                     // The press turned into a drag (a scroll took the gesture) or left the

@@ -289,7 +289,7 @@ object GitHubRepos {
             "بيمسح مستودع من جيت هاب بكلمتك، وبيقوا لو الاسم مش موجود أو التوكن ممنوع من الحذف",
             ToolKind.PHONE, "github_repo_remove",
             listOf(ToolInput("repo", "text")),
-            returns = "text"
+            returns = "text", needs = ToolNeeds.HIS_WORD
         )
     )
 

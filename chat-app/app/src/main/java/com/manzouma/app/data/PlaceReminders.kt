@@ -1,6 +1,7 @@
 package com.manzouma.app.data
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -59,6 +60,7 @@ object PlaceReminders {
         context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     /** Registers a reminder for a place. Returns the line he reads. */
+    @SuppressLint("MissingPermission") // hasLocation() checked above
     fun add(context: Context, place: String, radiusMeters: Int, note: String): String {
         if (place.isBlank()) return "محتاج اسم المكان."
         if (!hasLocation(context)) {
@@ -103,6 +105,34 @@ object PlaceReminders {
             "تمام — هفتكرك لما توصل «$place» في حدود " + radius.toInt() + " متر."
         }.getOrElse { error ->
             "ما قدرتش أسجّل التذكير: " + (error.message ?: "سبب غير معروف")
+        }
+    }
+
+    /** After a reboot: proximity alerts are gone, so register the saved ones again. */
+    @SuppressLint("MissingPermission") // hasLocation() checked first
+    fun reregisterAll(context: Context) {
+        if (!hasLocation(context)) return
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
+        val array = read(context)
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            val id = item.optString("id")
+            if (id.isBlank()) continue
+            val intent = Intent(context, PlaceReceiver::class.java).apply {
+                putExtra("note", item.optString("note").ifBlank { "وصلت " + item.optString("place") })
+                putExtra("place", item.optString("place"))
+                putExtra("id", id)
+            }
+            val pending = PendingIntent.getBroadcast(
+                context, id.hashCode(), intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            runCatching {
+                manager.addProximityAlert(
+                    item.optDouble("lat"), item.optDouble("lon"),
+                    item.optInt("radius", 200).coerceIn(50, 5000).toFloat(), -1L, pending
+                )
+            }
         }
     }
 

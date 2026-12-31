@@ -40,7 +40,11 @@ data class Decision(
     val createdAt: Long = 0L,
     val resolved: Boolean = false,
     val yes: Boolean = false,
-    val resolvedAt: Long = 0L
+    val resolvedAt: Long = 0L,
+    /** pending, approved, done, failed, refused. Resolved only when done or refused. */
+    val status: String = "pending",
+    /** The actual result line after execution, empty until it really ran. */
+    val result: String = ""
 )
 
 object DecisionQueue {
@@ -85,7 +89,9 @@ object DecisionQueue {
                 createdAt = item.optLong("createdAt"),
                 resolved = item.optBoolean("resolved", false),
                 yes = item.optBoolean("yes", false),
-                resolvedAt = item.optLong("resolvedAt")
+                resolvedAt = item.optLong("resolvedAt"),
+                status = item.optString("status", if (item.optBoolean("resolved", false)) "done" else "pending"),
+                result = item.optString("result")
             )
         }
     }.getOrDefault(emptyList())
@@ -110,6 +116,8 @@ object DecisionQueue {
                     put("resolved", decision.resolved)
                     put("yes", decision.yes)
                     put("resolvedAt", decision.resolvedAt)
+                    put("status", decision.status)
+                    put("result", decision.result)
                 })
             }
             val bytes = NoraCipher.seal(array.toString().toByteArray(Charsets.UTF_8))
@@ -163,11 +171,42 @@ object DecisionQueue {
         val items = all(context).toMutableList()
         val index = items.indexOfFirst { it.id == id && !it.resolved }
         if (index < 0) return null
-        val decided = items[index].copy(resolved = true, yes = yes, resolvedAt = System.currentTimeMillis())
+        val decided = items[index].copy(resolved = true, yes = yes, resolvedAt = System.currentTimeMillis(), status = if (yes) "approved" else "refused")
         items[index] = decided
         save(context, items)
         runCatching { appContext?.getSystemService(NotificationManager::class.java)?.cancel(id.hashCode()) }
         return decided
+    }
+
+    /** One decision by id, resolved or not. */
+    fun get(id: String): Decision? = all().firstOrNull { it.id == id }
+
+    /** Approval recorded, execution not yet done. Stays in the queue until it really runs. */
+    fun markApproved(id: String): Decision? {
+        val context = appContext ?: return null
+        val items = all(context).toMutableList()
+        val index = items.indexOfFirst { it.id == id && !it.resolved }
+        if (index < 0) return null
+        val marked = items[index].copy(yes = true, status = "approved")
+        items[index] = marked
+        save(context, items)
+        return marked
+    }
+
+    /** Execution finished (or failed): only now is an approved decision resolved. */
+    fun finish(id: String, ok: Boolean, result: String): Decision? {
+        val context = appContext ?: return null
+        val items = all(context).toMutableList()
+        val index = items.indexOfFirst { it.id == id }
+        if (index < 0) return null
+        val done = items[index].copy(
+            resolved = ok, yes = true, status = if (ok) "done" else "failed",
+            result = result, resolvedAt = if (ok) System.currentTimeMillis() else 0L
+        )
+        items[index] = done
+        save(context, items)
+        runCatching { appContext?.getSystemService(NotificationManager::class.java)?.cancel(id.hashCode()) }
+        return done
     }
 
     /** The queue as lines he reads: what it is, what it costs, and what each answer does. */

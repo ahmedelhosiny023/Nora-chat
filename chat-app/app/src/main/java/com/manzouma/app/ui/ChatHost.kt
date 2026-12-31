@@ -80,9 +80,13 @@ import com.manzouma.app.docs.DocWriter
 import com.manzouma.app.ui.screens.ChatActions
 import org.json.JSONObject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import java.util.Calendar
 
 /**
@@ -135,6 +139,36 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
     private val node = RemoteNode(appContext)
     private var nodeKey = ""
     private var nodeSaid by mutableStateOf<String?>(null)
+
+    // The chat background he picked: copied into the chat folder so it survives,
+    // decoded once, and handed to every page through the slice.
+    private val backgroundFile = File(appContext.filesDir, "chat/background.img")
+    private var chatBackground by mutableStateOf<ImageBitmap?>(
+        runCatching {
+            if (backgroundFile.exists()) {
+                android.graphics.BitmapFactory.decodeFile(backgroundFile.absolutePath)?.asImageBitmap()
+            } else null
+        }.getOrNull()
+    )
+
+    private fun onBackgroundPicked(uri: android.net.Uri) {
+        scope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bytes = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: return@runCatching null
+                    backgroundFile.parentFile?.mkdirs()
+                    backgroundFile.writeBytes(bytes)
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }.getOrNull()
+            }
+            if (bitmap != null) chatBackground = bitmap.asImageBitmap()
+        }
+    }
+
+    /** The main conversation is one thread: its root is its first message. */
+    private fun mainTopicId(): String? =
+        messages.firstOrNull { it.topicId == null }?.id ?: messages.firstOrNull()?.topic
 
     // The reminders she set, and the phone's alarm clock holding them.
     private val reminderStore = ReminderStore(appContext)
@@ -302,7 +336,8 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
         vaultOpen = vault.isOpen,
         nodeAddress = node.address,
         nodeHasKey = node.hasToken,
-        nodeSaid = nodeSaid
+        nodeSaid = nodeSaid,
+        chatBackground = chatBackground
     )
 
     /** The three permissions the tools actually need, each read from the phone itself. */
@@ -337,6 +372,24 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
                     "So a reminder reaches you on time"
                 ).get(language),
                 granted = has(android.Manifest.permission.POST_NOTIFICATIONS)
+            ),
+            PermissionRow(
+                id = "location",
+                title = BiText("الموقع", "Location").get(language),
+                line = BiText(
+                    "عشان التذكير بالمكان يشتغل لما توصل",
+                    "So a place reminder fires when you arrive"
+                ).get(language),
+                granted = has(android.Manifest.permission.ACCESS_FINE_LOCATION)
+            ),
+            PermissionRow(
+                id = "answer_calls",
+                title = BiText("المكالمات", "Calls").get(language),
+                line = BiText(
+                    "عشان أقدر أتصل وأقفل المكالمة من التطبيق",
+                    "So I can place and end a call from the app"
+                ).get(language),
+                granted = has(android.Manifest.permission.ANSWER_PHONE_CALLS)
             )
         )
     }
@@ -439,7 +492,11 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
     private fun remainingToday(): Int? =
         if (personaStore.deepDay == today()) personaStore.deepRemaining else null
 
-    private fun persist() = store.saveAll(messages.toList())
+    // Snapshot on the UI thread, serialize+encrypt+write on IO: saving never freezes the chat.
+    private fun persist() {
+        val snapshot = messages.toList()
+        scope.launch(Dispatchers.IO) { store.saveAll(snapshot) }
+    }
 
     /**
      * A file a tool produced, checked before it is offered.
@@ -479,7 +536,7 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
                 timeLabel = label(now),
                 sentAt = now,
                 seq = nextSeq(),
-                topicId = topicId,
+                topicId = topicId ?: mainTopicId(),
                 actionLabel = actionLabel,
                 actionUrl = actionUrl,
                 attachment = file?.let {
@@ -569,6 +626,7 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
         onVoice = { file, ms -> addMine(BiText("", ""), file, ChatAttachmentKind.VOICE, ms, null) },
         // A file he picked: it is copied into the chat's own folder and sent.
         onAttach = { uri -> attachPicked(uri) },
+        onBackgroundPicked = { uri -> onBackgroundPicked(uri) },
         onSendAttachment = { text, attachment, topic -> sendStaged(text, attachment, topic) },
         onSendInTopic = { text, topic -> send(text, topicId = topic) },
         onClearChat = {
@@ -668,7 +726,7 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
             timeLabel = label(now),
             sentAt = now,
             seq = nextSeq(),
-            topicId = topicId,
+            topicId = topicId ?: mainTopicId(),
             attachment = ChatAttachment(kind, file.absolutePath, file.name, durationMs)
         )
         messages.add(message)
@@ -680,31 +738,98 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
     private fun attachPicked(uri: android.net.Uri) {
         scope.launch {
             try {
-                val name = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: "file"
-                val target = File(mediaFolder, name)
-                mediaFolder.mkdirs()
-                // Through a part file: a copy that dies half way must not wear the real name.
-                val part = File(target.parentFile, target.name + ".part")
-                val copied = appContext.contentResolver.openInputStream(uri)?.use { input ->
-                    part.outputStream().use { output -> input.copyTo(output) }
-                } ?: 0L
-                if (copied > 0L && !part.renameTo(target)) {
-                    target.writeBytes(part.readBytes())
+                val picked = withContext(Dispatchers.IO) {
+                    mediaFolder.mkdirs()
+                    var displayName: String? = null
+                    var size = -1L
+                    runCatching {
+                        appContext.contentResolver.query(
+                            uri,
+                            arrayOf(
+                                android.provider.OpenableColumns.DISPLAY_NAME,
+                                android.provider.OpenableColumns.SIZE
+                            ),
+                            null, null, null
+                        )?.use { cursor ->
+                            if (cursor.moveToFirst()) {
+                                displayName = cursor.getString(0)
+                                if (!cursor.isNull(1)) size = cursor.getLong(1)
+                            }
+                        }
+                    }
+                    val rawName = displayName?.substringAfterLast('/')
+                        ?: uri.lastPathSegment?.substringAfterLast('/')
+                    val safeName = rawName?.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                        ?.trim('.', '_')?.ifBlank { null } ?: "file"
+                    when (com.manzouma.app.data.attachmentRefusal(size, mediaFolder.usableSpace)) {
+                        com.manzouma.app.data.AttachmentRefusal.TOO_LARGE ->
+                            return@withContext null to BiText(
+                                "الملف أكبر من ٢٠٠ ميجا، فما بعتّه.",
+                                "That file is over 200 MB, so I did not send it."
+                            )
+                        com.manzouma.app.data.AttachmentRefusal.NO_SPACE ->
+                            return@withContext null to BiText(
+                                "مفيش مساحة كفاية على الموبايل للملف ده.",
+                                "There is not enough room on the phone for that file."
+                            )
+                        null -> Unit
+                    }
+                    // Unique destination: a same-name pick never overwrites an older attachment.
+                    val stamp = System.currentTimeMillis()
+                    var target = File(mediaFolder, safeName)
+                    if (target.exists()) {
+                        val dot = safeName.lastIndexOf('.')
+                        target = if (dot > 0) File(
+                            mediaFolder,
+                            safeName.substring(0, dot) + "-" + stamp + safeName.substring(dot)
+                        ) else File(mediaFolder, safeName + "-" + stamp)
+                    }
+                    val part = File(mediaFolder, target.name + "-" + stamp + ".part")
+                    var copied = 0L
+                    try {
+                        val input = appContext.contentResolver.openInputStream(uri)
+                            ?: return@withContext null to BiText(
+                                "الملف ده ما اتقرأش، فما بعتّه.",
+                                "That file could not be read, so I did not send it."
+                            )
+                        input.use { stream ->
+                            part.outputStream().use { output ->
+                                val buffer = ByteArray(64 * 1024)
+                                while (true) {
+                                    val read = stream.read(buffer)
+                                    if (read <= 0) break
+                                    copied += read
+                                    if (copied > com.manzouma.app.data.MAX_ATTACHMENT_BYTES) {
+                                        part.delete()
+                                        return@withContext null to BiText(
+                                            "الملف أكبر من ٢٠٠ ميجا، فما بعتّه.",
+                                            "That file is over 200 MB, so I did not send it."
+                                        )
+                                    }
+                                    output.write(buffer, 0, read)
+                                }
+                            }
+                        }
+                        if (copied <= 0L) {
+                            part.delete()
+                            return@withContext null to BiText(
+                                "الملف ده ما اتقرأش، فما بعتّه.",
+                                "That file could not be read, so I did not send it."
+                            )
+                        }
+                        if (!part.renameTo(target)) {
+                            part.copyTo(target, overwrite = false)
+                            part.delete()
+                        }
+                        target to null
+                    } catch (error: Exception) {
+                        part.delete()
+                        throw error
+                    }
                 }
-                part.delete()
-                // A picker can hand back a stream that opens and gives nothing: a file that
-                // was moved, a permission that was only half granted. Sending an empty file as
-                // his message would look like his own mistake, so it is said plainly instead.
-                if (copied <= 0L) {
-                    runCatching { target.delete() }
-                    addNora(
-                        BiText(
-                            "الملف ده ما اتقرأش، فما بعتّه.",
-                            "That file could not be read, so I did not send it."
-                        ),
-                        null,
-                        null
-                    )
+                val (target, refusal) = picked
+                if (target == null) {
+                    if (refusal != null) addNora(refusal, null, null)
                     return@launch
                 }
                 val kind = when (target.extension.lowercase()) {
@@ -732,7 +857,7 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
             timeLabel = label(now),
             sentAt = now,
             seq = nextSeq(),
-            topicId = topicId,
+            topicId = topicId ?: mainTopicId(),
             attachment = attachment
         )
         messages.add(message)
@@ -1355,7 +1480,7 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
                     "done" -> {
                         val output = latest.outputs.firstOrNull()
                             ?: return BuildOutcome.Failed("البناء خلص بس ما رجع ملف.")
-                        val dest = File(mediaFolder, started.id.take(8) + "-" + output.name)
+                        val dest = File(mediaFolder, started.id.take(8) + "-" + File(output.name).name.ifBlank { "output" })
                         MediaApi.download(output.blobId, dest)
                         MediaApi.ack(started.id)
                         return BuildOutcome.Done(dest)
@@ -1385,7 +1510,7 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
                     "done" -> {
                         val output = latest.outputs.firstOrNull()
                             ?: return BuildOutcome.Failed("ما رجع ملف من الرسم.")
-                        val dest = File(mediaFolder, "screen-" + started.id.take(8) + "-" + output.name)
+                        val dest = File(mediaFolder, "screen-" + started.id.take(8) + "-" + File(output.name).name.ifBlank { "output" })
                         MediaApi.download(output.blobId, dest)
                         MediaApi.ack(started.id)
                         return BuildOutcome.Done(dest)
@@ -1436,7 +1561,7 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
                 NoraBrain.reply(
                     NoraBrain.Request(
                         text = asked,
-                        topicId = topicId,
+                        topicId = topicId ?: mainTopicId(),
                         history = TopicContext.window(messages.toList(), topicId),
                         persona = personaStore.persona,
                         memory = memoryStore.forRequest(),
@@ -1613,6 +1738,9 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
                         selfFacts = com.manzouma.app.data.SelfFacts.of(
                             toolCount = toolRegistry.all().size,
                             voiceReady = false,
+                            memoryCount = memoryFacts.size,
+                            connected = ConnectorCatalog.ALL.map { it.id }
+                                .filter { AccountLink.connected(appContext, ConnectorCatalog.signInOf(it)) },
                             voiceModel = "مفيش محرك صوت على التلفون",
                             voiceSelected = "الصوت على السيرفر",
                             voiceEngine = "مفيش محرك محلي"

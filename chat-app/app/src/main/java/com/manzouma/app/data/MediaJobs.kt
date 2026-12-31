@@ -64,9 +64,11 @@ class MediaJobs(private val scope: CoroutineScope, private val folder: File) {
                                 fail("ما وصل ملف من السيرفر", onFailed)
                                 return@launch
                             }
-                            val dest = File(folder, job.id.take(8) + "-" + output.name)
+                            val dest = File(folder, job.id.take(8) + "-" + File(output.name).name.ifBlank { "output" })
                             val saved = try {
                                 MediaApi.download(output.blobId, dest)
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
                             } catch (e: Exception) {
                                 fail("ما نزل الملف", onFailed)
                                 return@launch

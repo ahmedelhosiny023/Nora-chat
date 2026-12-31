@@ -180,7 +180,10 @@ internal fun Modifier.bubbleGestures(
                 // A bubble does not dip under a plain press (Ahmed, ١:١٢ ص):
                 // the only press it answers is the long one that opens the
                 // reactions.
-                onLongPress = { onOpenMenu(message, rect) },
+                onLongPress = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onOpenMenu(message, rect)
+                },
                 onTap = {
                     onDismissMenu()
                     when {

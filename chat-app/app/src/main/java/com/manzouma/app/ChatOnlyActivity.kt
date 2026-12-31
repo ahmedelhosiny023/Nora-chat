@@ -42,10 +42,14 @@ class ChatOnlyActivity : ComponentActivity() {
 
     /** The call permission, asked once, so a call she places does not stop at a dialog. */
     private fun askForCalls() {
-        val granted = checkSelfPermission(android.Manifest.permission.CALL_PHONE) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (granted) return
-        requestPermissions(arrayOf(android.Manifest.permission.CALL_PHONE), 4)
+        val wanted = arrayOf(
+            android.Manifest.permission.CALL_PHONE,
+            android.Manifest.permission.ANSWER_PHONE_CALLS
+        ).filter {
+            checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        }
+        if (wanted.isEmpty()) return
+        requestPermissions(wanted.toTypedArray(), 4)
     }
 
     /** The render tool draws inside this window, so the page tells it when it is on show. */
@@ -106,6 +110,21 @@ class ChatOnlyActivity : ComponentActivity() {
                         )
                         "calendar" -> requestPermissions(
                             arrayOf(android.Manifest.permission.READ_CALENDAR), 3
+                        )
+                        "notifications" -> requestPermissions(
+                            arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 5
+                        )
+                        "location" -> requestPermissions(
+                            arrayOf(
+                                android.Manifest.permission.ACCESS_FINE_LOCATION,
+                                android.Manifest.permission.ACCESS_COARSE_LOCATION
+                            ), 6
+                        )
+                        "answer_calls" -> requestPermissions(
+                            arrayOf(
+                                android.Manifest.permission.CALL_PHONE,
+                                android.Manifest.permission.ANSWER_PHONE_CALLS
+                            ), 7
                         )
                     }
                     if (slice.permissionAsk != null) host.permissionAsked()

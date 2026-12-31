@@ -135,6 +135,15 @@ class TikTokRowTest {
     }
 
     @Test
+    fun `the line under each service stays short`() {
+        // Ahmed: too much unnecessary text under each service. One short line only.
+        ConnectorCatalog.ALL.forEach { connector ->
+            assertTrue(connector.id + " arabic note too long", connector.note.ar.length <= 30)
+            assertTrue(connector.id + " english note too long", connector.note.en.length <= 30)
+        }
+    }
+
+    @Test
     fun `the eight dropped services are still forbidden`() {
         listOf("shop_pay", "link", "bank", "notion", "slack", "linear", "onepassword", "granola")
             .forEach { assertNull("still in the catalog: " + it, ConnectorCatalog.of(it)) }

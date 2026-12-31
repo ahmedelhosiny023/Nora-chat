@@ -1,5 +1,7 @@
 package com.manzouma.app.ui.screens
 
+import com.manzouma.app.data.toArabicDigits
+
 import androidx.core.net.toUri
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -287,10 +289,6 @@ private fun MediaTab(
 }
 
 /** A count in the app's own digits: «٠», «٣», «١٢». */
-private fun Int.toArabicDigits(): String = toLong().toArabicDigits()
-
-private fun Long.toArabicDigits(): String =
-    toString().map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
 
 /**
  * The app's one press effect, on a control that also answers a long press: the same dip
@@ -1057,15 +1055,8 @@ private fun OpenBody(item: MediaItem, lang: AppLanguage, openLabel: String) {
                             item.link.orEmpty().toUri()
                         )
                     } else {
-                        val uri = androidx.core.content.FileProvider.getUriForFile(
-                            context,
-                            "${context.packageName}.fileprovider",
-                            java.io.File(item.path)
-                        )
-                        android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                            setDataAndType(uri, context.contentResolver.getType(uri) ?: "*/*")
-                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
+                        com.manzouma.app.data.ShareKit.openFile(context, item.path)
+                        return@runCatching
                     }
                     context.startActivity(intent)
                 }

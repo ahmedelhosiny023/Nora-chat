@@ -1,7 +1,6 @@
 package com.manzouma.app.data
 
 import com.manzouma.app.net.NoraApi
-import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -46,8 +45,8 @@ object AccountTools {
         )
     )
 
-    fun run(target: String, values: Map<String, String>): BiText = runBlocking {
-        when (target) {
+    suspend fun run(target: String, values: Map<String, String>): BiText {
+        return when (target) {
             "accounts_list" -> list(values["provider"].orEmpty())
             "account_choose" -> choose(values["provider"].orEmpty(), values["id"].orEmpty())
             "account_remove" -> remove(values["provider"].orEmpty(), values["id"].orEmpty())

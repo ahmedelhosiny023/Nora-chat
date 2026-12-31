@@ -285,7 +285,7 @@ private fun ColumnScope.ChatThreadNotices(s: ChatPageState) {
     val context = s.context
     val shareContext = s.shareContext
     val copyText = s.copyText
-            interactions.openTopicId.value?.let { id ->
+    interactions.openTopicId.value?.let { id ->
                 val root = uiState.chatMessages.firstOrNull { it.topic == id }
                 Row(
                     modifier = Modifier
@@ -579,7 +579,7 @@ private fun ColumnScope.ChatComposerStack(s: ChatPageState) {
     val micPermission = s.micPermission
     val listState = s.listState
     val visibleForThread = s.visibleForThread
-            interactions.undoMessage.value?.let { undone ->
+    interactions.undoMessage.value?.let { undone ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

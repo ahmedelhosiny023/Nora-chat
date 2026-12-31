@@ -1,5 +1,7 @@
 package com.manzouma.app.ui.screens
 
+import com.manzouma.app.data.toArabicDigits
+
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 
 import androidx.core.content.edit
@@ -1550,7 +1552,11 @@ private fun VoicePlayButton(playing: Boolean, lang: AppLanguage, onToggle: () ->
                 BiText("تشغيل", "Play").get(lang)
             },
             tint = Color(0xFF0B1A24),
-            modifier = Modifier.size(16.dp)
+            // The play triangle's mass sits left of its box: nudge it right so it
+            // reads centred in the circle, the same in both languages.
+            modifier = Modifier
+                .size(16.dp)
+                .offset(x = if (playing) 0.dp else 1.dp)
         )
     }
 }
@@ -1928,8 +1934,6 @@ private fun resultCountLabel(count: Int, lang: AppLanguage): String = when {
     else -> "${count.toArabicDigits()} رسالة"
 }
 
-private fun Int.toArabicDigits(): String =
-    toString().map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
 
 /**
  * The message menu, placed against its bubble inside the thread: under the bubble, or
@@ -2340,7 +2344,9 @@ internal fun MenuInThread(
     val gapPx = with(density) { 6.dp.toPx() }
     var stripHeightPx by remember { mutableIntStateOf(0) }
     var rowHeightPx by remember { mutableIntStateOf(0) }
-    val side = if (message.isFromNora) Alignment.TopEnd else Alignment.TopStart
+    // Bubbles sit absolute: Nora left, his right, in both languages — and Alignment is
+    // absolute too, so the menu takes the bubble's own side, not the layout direction's.
+    val side = if (message.isFromNora) Alignment.TopStart else Alignment.TopEnd
 
     // تحت البالونة؟ لو مفيش مكان، القايمة تطلع فوقها والشريط يفضل فوق القايمة (أحمد).
     val fitsBelow = {

@@ -53,9 +53,9 @@ object JobsTools {
         )
     )
 
-    fun run(target: String, values: Map<String, String>): BiText = kotlinx.coroutines.runBlocking {
-        val context = appContext ?: return@runBlocking BiText("محتاج سياق التطبيق.", "I need the app context.")
-        when (target) {
+    suspend fun run(target: String, values: Map<String, String>): BiText {
+        val context = appContext ?: return BiText("محتاج سياق التطبيق.", "I need the app context.")
+        return when (target) {
             "job_cv" -> {
                 val text = values["text"].orEmpty()
                 if (text.length < 40) {

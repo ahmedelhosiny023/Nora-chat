@@ -7,7 +7,6 @@ import android.media.MediaMetadataRetriever
 import com.manzouma.app.net.MediaApi
 import com.manzouma.app.net.NoraApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -75,8 +74,8 @@ object StyleTools {
         )
     )
 
-    fun run(target: String, values: Map<String, String>): BiText = runBlocking {
-        when (target) {
+    suspend fun run(target: String, values: Map<String, String>): BiText {
+        return when (target) {
             "style_learn" -> learn(values["video"].orEmpty(), values["name"])
             "style_list" -> list()
             "style_read" -> read(values["source"].orEmpty())

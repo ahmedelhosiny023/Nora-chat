@@ -2,6 +2,7 @@ package com.manzouma.app.net
 
 import com.manzouma.app.data.AppConfig
 import com.manzouma.app.data.AuthState
+import com.manzouma.app.data.LimitedRead
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -165,7 +166,7 @@ object NoraApi {
             val code = connection.responseCode
             if (code == 401 || code == 403) AuthState.tokenRefused()
             if (code !in 200..299) {
-                val text = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                val text = connection.errorStream?.use { LimitedRead.text(it, MAX_BODY_CHARS.toLong()) }.orEmpty()
                 throw HttpException(code, text)
             }
             AuthState.accepted()
@@ -196,9 +197,14 @@ object NoraApi {
                 event = ""
                 data = StringBuilder()
             }
+            var streamedChars = 0L
             reader.use { input ->
                 while (true) {
                     val line = input.readLine() ?: break
+                    streamedChars += line.length
+                    if (line.length > MAX_BODY_CHARS || streamedChars > MAX_BODY_CHARS * 4L) {
+                        throw IOException("reply too large")
+                    }
                     when {
                         line.isEmpty() -> flushEvent()
                         line.startsWith("event:") -> event = line.removePrefix("event:").trim()
@@ -244,9 +250,8 @@ object NoraApi {
                 // The whole body, not one buffer's worth. A generated picture travels inside
                 // the reply as base64 (about a megabyte), and reading only the first 512K of it
                 // left broken JSON - which failed the send, and failed every retry after it.
-                val text = stream?.bufferedReader(Charsets.UTF_8)?.use { reader -> reader.readText() }
-                    .orEmpty()
-                if (text.length > MAX_BODY_CHARS) throw IOException("reply too large")
+                if (connection.contentLengthLong > MAX_BODY_CHARS) throw IOException("reply too large")
+                val text = stream?.use { LimitedRead.text(it, MAX_BODY_CHARS.toLong()) }.orEmpty()
                 // A refused token is the one failure the app answers with a step of its
                 // own, so it is remembered here rather than only shown as a failed message.
                 if (code == 401 || code == 403) AuthState.tokenRefused()
@@ -299,9 +304,8 @@ object NoraApi {
                 // The whole reply. A generated picture travels inside it as base64, so a
                 // one-buffer read cut the JSON in half and failed the send - and every retry.
                 // The cap is a guard against a runaway answer, not a size to truncate at.
-                val text = stream?.bufferedReader(Charsets.UTF_8)?.use { reader -> reader.readText() }
-                    .orEmpty()
-                if (text.length > MAX_BODY_CHARS) throw IOException("reply too large")
+                if (connection.contentLengthLong > MAX_BODY_CHARS) throw IOException("reply too large")
+                val text = stream?.use { LimitedRead.text(it, MAX_BODY_CHARS.toLong()) }.orEmpty()
                 if (code == 401 || code == 403) AuthState.tokenRefused()
                 if (code !in 200..299) throw HttpException(code, text)
                 AuthState.accepted()

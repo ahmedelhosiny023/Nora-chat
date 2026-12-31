@@ -75,12 +75,11 @@ object ToolActs {
             ConnectorCatalog.refusalForTool(name)
                 ?: BiText("ما عندي أداة اسمها «" + name + "».", "I have no tool called \"" + name + "\".")
         )
-        if (spec.needs == ToolNeeds.HIS_WORD) return ToolAct.Refused(
-            BiText(
-                "أداة «" + spec.title + "» بتحتاج موافقتك قبل ما أشتغلها. أشتغّلها؟",
-                "The tool \"" + spec.title + "\" needs your word before it runs. Shall I?"
-            )
-        )
+        // Needs his word: route through ToolCalls, which queues the full invocation
+        // in the decision queue instead of asking in passing and dropping the call.
+        if (spec.needs == ToolNeeds.HIS_WORD) {
+            return ToolAct.CallApi(spec, values = ToolCalls.valuesOf(spec, args))
+        }
         return when (spec.kind) {
             ToolKind.API -> {
                 val values = ToolCalls.valuesOf(spec, args)

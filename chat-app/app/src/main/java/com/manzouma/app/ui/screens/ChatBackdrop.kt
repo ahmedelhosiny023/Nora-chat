@@ -61,7 +61,7 @@ internal fun BoxScope.HeaderBandScrim(headerHeight: Dp, tone: Color = NoraBandTo
             .fillMaxWidth()
             // Its height is the header's own measured height, never a number in the code
             // (Ahmed, ١١:٠٢ م), plus a short tail so the edge is soft.
-            .height(headerHeight + 66.dp)
+            .height(headerHeight + 48.dp)
             .background(
                 Brush.verticalGradient(
                     // Glass, not a painted band (Ahmed, ١١:٠٣ م: «شبه زجاجي أخف»): the

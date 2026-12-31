@@ -5,11 +5,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.manzouma.app.ui.components.StaggeredRowEntrance
 import com.manzouma.app.ui.components.iosTopFadeReversed
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.draw.clipToBounds
 import com.manzouma.app.data.AppLanguage
 import com.manzouma.app.data.ChatAttachment
 import com.manzouma.app.data.ChatMessage
@@ -88,6 +88,9 @@ internal fun ThreadMessage(
             // An open menu draws over the messages below it, not under
             // them (found in a still: the next bubble sat on the panel).
             .zIndex(if (HarnessHooks.renderBubbleMenuFor == msg.id) 1f else 0f)
+            // A row never paints over its neighbours while scrolling (Ahmed's video:
+            // messages overlapped at the bottom of the thread).
+            .clipToBounds()
             .then(
             if (com.manzouma.app.perf.PerfFlags.scrollFade) {
                 Modifier.iosTopFadeReversed(
@@ -103,7 +106,9 @@ internal fun ThreadMessage(
             }
         )
     ) {
-        StaggeredRowEntrance(index = index) {
+        // No stagger rise in the thread: rows entering at the bottom while scrolling
+        // translated over each other. The bubble's own enter is enough.
+        androidx.compose.foundation.layout.Box {
             Column {
             ThreadMarks(
                 dayLabel = dayLabel,

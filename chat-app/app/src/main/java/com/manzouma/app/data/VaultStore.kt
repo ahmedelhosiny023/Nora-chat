@@ -85,7 +85,7 @@ class VaultStore(context: Context) {
         val open = key ?: return false
         val iv = freshIv()
         val sealed = seal(secret, open, iv)
-        val all = prefs.getString(KEY_ENTRIES, null)?.let { org.json.JSONObject(it) }
+        val all = prefs.getString(KEY_ENTRIES, null)?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
             ?: org.json.JSONObject()
         all.put(name, b64(iv) + ":" + sealed)
         prefs.edit().putString(KEY_ENTRIES, all.toString()).apply()
@@ -95,13 +95,13 @@ class VaultStore(context: Context) {
     /** One secret, opened. Null when the vault is locked or the name is unknown. */
     fun get(name: String): String? {
         val open = key ?: return null
-        val all = prefs.getString(KEY_ENTRIES, null)?.let { org.json.JSONObject(it) } ?: return null
+        val all = prefs.getString(KEY_ENTRIES, null)?.let { runCatching { org.json.JSONObject(it) }.getOrNull() } ?: return null
         val packed = all.optString(name, "").takeIf { it.isNotBlank() } ?: return null
         return runCatching { open(packed, open) }.getOrNull()
     }
 
     fun names(): List<String> {
-        val all = prefs.getString(KEY_ENTRIES, null)?.let { org.json.JSONObject(it) } ?: return emptyList()
+        val all = prefs.getString(KEY_ENTRIES, null)?.let { runCatching { org.json.JSONObject(it) }.getOrNull() } ?: return emptyList()
         return all.keys().asSequence().toList()
     }
 

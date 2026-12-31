@@ -171,8 +171,6 @@ data class ChatMessage(
 /** The Arabic-Indic digits the page writes its numbers with. */
 private val ArabicDigits = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
 
-private fun String.toArabicDigits(): String =
-    map { if (it in '0'..'9') ArabicDigits[it - '0'] else it }.joinToString("")
 
 private val ArabicMonths = listOf(
     "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",

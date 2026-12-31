@@ -167,7 +167,7 @@ object NoraTasks {
     }
 
     /** Sends a task to the worker, for the case where the phone cannot run it. */
-    fun handToWorker(context: Context, title: String, kind: String): String {
+    suspend fun handToWorker(context: Context, title: String, kind: String): String {
         val body = JSONObject().apply {
             put("tasks", JSONArray().put(JSONObject().apply {
                 put("title", title)
@@ -175,7 +175,7 @@ object NoraTasks {
             }))
         }
         return runCatching {
-            kotlinx.coroutines.runBlocking { com.manzouma.app.net.NoraApi.post("/tasks", body) }
+            com.manzouma.app.net.NoraApi.post("/tasks", body)
             "المهمة اتبعتت للوركر يكمّلها لو الموبايل قفل."
         }.getOrElse { error ->
             "ما قدرتش أبعت المهمة للوركر: " + (error.message ?: "سبب غير معروف")

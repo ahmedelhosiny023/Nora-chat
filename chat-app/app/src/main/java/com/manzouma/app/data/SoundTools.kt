@@ -133,8 +133,8 @@ object SoundTools {
         return MotionTools.dispatch(scenes, note)
     }
 
-    fun run(target: String, values: Map<String, String>): BiText = kotlinx.coroutines.runBlocking {
-        when (target) {
+    suspend fun run(target: String, values: Map<String, String>): BiText {
+        return when (target) {
             "sfx_find" -> {
                 val query = values["query"].orEmpty()
                 if (query.isBlank()) BiText("محتاج وصف المؤثر.", "I need the sound described.")

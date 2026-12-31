@@ -9,7 +9,7 @@ android {
     namespace = "com.manzouma.app"
     // Pinned to the platform package that is actually published and installed: Google ships
     // android-37.0, 37.1 and 37.2, and there is no plain "android-37" package to resolve.
-    compileSdkVersion("android-37.0")
+    compileSdkVersion("android-37.2")
     buildToolsVersion = "36.0.0"
 
     // The one signing key for this app, from here on. Before it, each build was signed with a
@@ -116,6 +116,9 @@ android {
 
 kotlin {
     jvmToolchain(17)
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }
 
 dependencies {
@@ -156,4 +159,7 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     maxHeapSize = "900m"
+    // The test executor talks to Gradle over a local socket; on machines where
+    // IPv6 loopback is cut, that handshake dies and every test run fails.
+    jvmArgs("-Djava.net.preferIPv4Stack=true")
 }

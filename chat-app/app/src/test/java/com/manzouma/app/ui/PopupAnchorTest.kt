@@ -115,7 +115,6 @@ class PopupAnchorTest {
                 onPickPhoto = {},
                 onPickVideo = {},
                 onPickFile = {},
-                onOpenVault = {},
                 onDismiss = {}
             )
         }

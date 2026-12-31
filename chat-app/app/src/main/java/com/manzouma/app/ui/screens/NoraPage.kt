@@ -58,7 +58,8 @@ internal fun NoraPage(
         ) {
             content()
         }
-        HeaderBandScrim(headerHeight = 150.dp)
+        // Same fade level as the home/chat page (108dp header), raised a little (Ahmed).
+        HeaderBandScrim(headerHeight = 108.dp)
         Column(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier

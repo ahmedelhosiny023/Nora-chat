@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- The method trace the app writes on the first open, so it can be shared. -->
-    <external-files-path name="traces" path="." />
-    <files-path name="internal_traces" path="." />
+    <!-- Only chat media and the share staging folder are exposed, never app data. -->
+    <files-path name="chat_media" path="chat/media/" />
+    <files-path name="share" path="share/" />
 </paths>

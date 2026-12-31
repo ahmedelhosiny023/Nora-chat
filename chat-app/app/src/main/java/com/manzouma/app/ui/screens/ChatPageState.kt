@@ -521,18 +521,43 @@ private fun ChatMenus(s: ChatPageState) {
         // The system back closes what is open on top of the chat, one layer at a time, and
         // only then leaves the chat. From the library it used to pop the whole page and
         // land him on the home screen (Ahmed, ١٤ ديسمبر).
-        androidx.activity.compose.BackHandler(
-            enabled = viewer != null || overlays.mediaOpen.value || overlays.searchOpen.value || overlays.topicsOpen.value ||
-                overlays.attachMenuOpen.value || overlays.headerMenuOpen.value || overlays.confirmClearChat.value
-        ) {
+        // Every page/menu over the chat: system back returns to the previous
+        // layer, one at a time, and only leaves the app from the chat itself
+        // (Ahmed: back was exiting the app from inner pages).
+        val anyOverlayOpen = viewer != null ||
+            overlays.mediaOpen.value || overlays.searchOpen.value || overlays.topicsOpen.value ||
+            overlays.attachMenuOpen.value || overlays.headerMenuOpen.value ||
+            overlays.pagesMenuOpen.value || overlays.vaultOpen.value ||
+            overlays.confirmClearChat.value || overlays.memoryOpen.value ||
+            overlays.remindersOpen.value || overlays.connectionsOpen.value ||
+            overlays.securityOpen.value || overlays.settingsOpen.value ||
+            interactions.openTopicId.value != null ||
+            interactions.selectedIds.value.isNotEmpty() ||
+            interactions.replyTo.value != null ||
+            interactions.detailsFor.value != null ||
+            interactions.repliesFor.value != null
+        androidx.activity.compose.BackHandler(enabled = anyOverlayOpen) {
             when {
                 interactions.viewerAlbum.value != null -> interactions.viewerAlbum.value = null
+                overlays.confirmClearChat.value -> overlays.confirmClearChat.value = false
+                overlays.attachMenuOpen.value -> overlays.attachMenuOpen.value = false
+                overlays.headerMenuOpen.value -> overlays.headerMenuOpen.value = false
+                overlays.pagesMenuOpen.value -> overlays.pagesMenuOpen.value = false
+                overlays.vaultOpen.value -> overlays.vaultOpen.value = false
+                overlays.connectionsOpen.value -> overlays.connectionsOpen.value = false
+                overlays.securityOpen.value -> overlays.securityOpen.value = false
+                overlays.settingsOpen.value -> overlays.settingsOpen.value = false
+                overlays.memoryOpen.value -> overlays.memoryOpen.value = false
+                overlays.remindersOpen.value -> overlays.remindersOpen.value = false
                 overlays.mediaOpen.value -> overlays.mediaOpen.value = false
                 overlays.searchOpen.value -> overlays.searchOpen.value = false
                 overlays.topicsOpen.value -> overlays.topicsOpen.value = false
-                overlays.attachMenuOpen.value -> overlays.attachMenuOpen.value = false
-                overlays.headerMenuOpen.value -> overlays.headerMenuOpen.value = false
-                overlays.confirmClearChat.value -> overlays.confirmClearChat.value = false
+                interactions.detailsFor.value != null -> interactions.detailsFor.value = null
+                interactions.repliesFor.value != null -> interactions.repliesFor.value = null
+                interactions.selectedIds.value.isNotEmpty() ->
+                    interactions.selectedIds.value = emptySet()
+                interactions.replyTo.value != null -> interactions.replyTo.value = null
+                interactions.openTopicId.value != null -> interactions.openTopicId.value = null
             }
         }
         // Harness only: a frame that already has a message being answered.

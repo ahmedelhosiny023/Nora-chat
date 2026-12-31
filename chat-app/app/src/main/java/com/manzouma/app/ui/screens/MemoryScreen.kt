@@ -1,5 +1,7 @@
 package com.manzouma.app.ui.screens
 
+import com.manzouma.app.data.toArabicDigits
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -267,15 +269,9 @@ internal fun formatMoment(at: Long, language: AppLanguage): String {
     val hour = if (hour24 % 12 == 0) 12 else hour24 % 12
     val minute = moment.minute.toString().padStart(2, '0')
     val arabic = language == AppLanguage.AR
-    val day = if (arabic) arabicDigits(moment.dayOfMonth.toString()) else moment.dayOfMonth.toString()
+    val day = if (arabic) moment.dayOfMonth.toArabicDigits() else moment.dayOfMonth.toString()
     val clock = "$hour:$minute " + if (hour24 < 12) "ص" else "م"
-    val clockText = if (arabic) arabicDigits(clock) else "$hour:$minute " + (if (hour24 < 12) "AM" else "PM")
+    val clockText = if (arabic) clock.toArabicDigits() else "$hour:$minute " + (if (hour24 < 12) "AM" else "PM")
     return day + " " + months[moment.monthValue - 1] + (if (arabic) "، " else ", ") + clockText
 }
 
-/** The same clock in Arabic-Indic digits, the way the chat writes its own times. */
-private fun arabicDigits(text: String): String = buildString {
-    text.forEach { character ->
-        append(if (character in '0'..'9') ('٠'.code + (character - '0')).toChar() else character)
-    }
-}

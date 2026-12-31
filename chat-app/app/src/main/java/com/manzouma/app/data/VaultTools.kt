@@ -48,8 +48,8 @@ object VaultTools {
         )
     )
 
-    fun run(target: String, values: Map<String, String>): BiText = kotlinx.coroutines.runBlocking {
-        when (target) {
+    suspend fun run(target: String, values: Map<String, String>): BiText {
+        return when (target) {
             "vault_list" -> list()
             "vault_add" -> add(values["label"].orEmpty())
             "vault_remove" -> remove(values["label"].orEmpty())

@@ -93,8 +93,8 @@ object MotionTools {
         }
     }
 
-    fun run(target: String, values: Map<String, String>): BiText = kotlinx.coroutines.runBlocking {
-        when (target) {
+    suspend fun run(target: String, values: Map<String, String>): BiText {
+        return when (target) {
             "motion_render" -> {
                 val brief = values["brief"].orEmpty()
                 val seconds = values["seconds"]?.toIntOrNull() ?: 4

@@ -1,5 +1,7 @@
 package com.manzouma.app.ui.screens
 
+import com.manzouma.app.data.toArabicDigits
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -106,7 +108,7 @@ internal fun MessageDetailsSheet(
                         0 -> BiText("مرة واحدة", "Once").get(lang)
                         1 -> BiText("مرتين", "Twice").get(lang)
                         else -> BiText(
-                            "${arabicDigits(message.editHistory.size)} مرات",
+                            "${message.editHistory.size.toArabicDigits()} مرات",
                             "${message.editHistory.size} times"
                         ).get(lang)
                     }
@@ -196,8 +198,8 @@ internal fun fullChatTime(sentAt: Long, lang: AppLanguage): String {
     return if (lang == AppLanguage.AR) {
         val h = if (hour % 12 == 0) 12 else hour % 12
         val suffix = if (hour < 12) "ص" else "م"
-        "${arabicDigits(day.dayOfMonth)} ${ARABIC_MONTHS[day.monthValue - 1]} " +
-            "${arabicDigits(day.year)} · ${arabicDigits(h)}:${arabicDigits(minute)} $suffix"
+        "${day.dayOfMonth.toArabicDigits()} ${ARABIC_MONTHS[day.monthValue - 1]} " +
+            "${day.year.toArabicDigits()} · ${h.toArabicDigits()}:${minute.toArabicDigits()} $suffix"
     } else {
         val month = day.month.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
         "${day.dayOfMonth} $month ${day.year} · $hh:$mm"
@@ -221,7 +223,7 @@ internal fun attachmentLineText(
         if (isNotEmpty()) append(" · ")
         val clock = clockLabel((durationMs / 1000).toInt())
         append("\u2066")
-            .append(if (arabicDigitsWanted) arabicDigitsIn(clock) else clock)
+            .append(if (arabicDigitsWanted) clock.toArabicDigits() else clock)
             .append("\u2069")
     }
     if (attachmentCount > 1) {
@@ -229,14 +231,6 @@ internal fun attachmentLineText(
         append("+${attachmentCount - 1}")
     }
 }
-
-/** ١٣, not 13: the sheet writes its numbers the way the rest of the app does. */
-private fun arabicDigits(value: Int): String =
-    value.toString().map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
-
-/** نفس الأرقام العربية، على نص فيه أرقام ونقطتين: «0:04» تبقى «٠:٠٤». */
-private fun arabicDigitsIn(text: String): String =
-    text.map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
 
 private val ARABIC_MONTHS = listOf(
     "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",

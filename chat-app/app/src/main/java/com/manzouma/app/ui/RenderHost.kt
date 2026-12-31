@@ -1,5 +1,6 @@
 package com.manzouma.app.ui
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
@@ -35,8 +36,10 @@ object RenderHost {
      * A real render of a real web page: the page loads, then it is drawn and saved. The page
      * is never put on the screen; it is laid out and drawn while it sits out of sight.
      */
+    @SuppressLint("ThreadConstraint") // drawing runs inside onMain { }
     suspend fun shootUrl(activity: Activity?, url: String): File? {
         if (activity == null) return null
+        if (!url.startsWith("https://")) return null
         val metrics = activity.resources.displayMetrics
         val width = metrics.widthPixels.coerceAtLeast(360)
         val height = metrics.heightPixels.coerceAtLeast(640)

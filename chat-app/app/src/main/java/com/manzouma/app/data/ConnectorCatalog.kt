@@ -75,8 +75,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "بريد الجيميل — قراءة وإرسال",
-                "Gmail — read and send"
+                "قراءة وإرسال",
+                "Read and send"
             ),
             how = BiText(
                 "تسجيل دخول جوجل الرسمي",
@@ -92,8 +92,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "تقويم جوجل — قراءة ومواعيد",
-                "Google Calendar — read and events"
+                "قراءة ومواعيد",
+                "Read and events"
             ),
             how = BiText(
                 "تسجيل دخول جوجل الرسمي",
@@ -109,8 +109,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "الدرايف — ملفات ومجلدات",
-                "Drive — files and folders"
+                "ملفات ومجلدات",
+                "Files and folders"
             ),
             how = BiText(
                 "تسجيل دخول جوجل الرسمي",
@@ -126,8 +126,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "الجداول — قراءة وكتابة",
-                "Sheets — read and write"
+                "قراءة وكتابة",
+                "Read and write"
             ),
             how = BiText(
                 "تسجيل دخول جوجل الرسمي",
@@ -143,8 +143,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "المستندات — قراءة وكتابة",
-                "Docs — read and write"
+                "قراءة وكتابة",
+                "Read and write"
             ),
             how = BiText(
                 "تسجيل دخول جوجل الرسمي",
@@ -160,8 +160,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "جهات الاتصال على حساب جوجل",
-                "Contacts on the Google account"
+                "جهات الاتصال",
+                "Contacts"
             ),
             how = BiText(
                 "تسجيل دخول جوجل الرسمي",
@@ -211,8 +211,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "الصور — مكتبة الصور",
-                "Photos — the library"
+                "مكتبة الصور",
+                "Photo library"
             ),
             how = BiText(
                 "تسجيل دخول جوجل الرسمي",
@@ -228,8 +228,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "بيرفع المشاريع ويشغّل البناء. بيلزم من أول يوم.",
-                "It holds the projects and runs the builds. Needed from day one."
+                "المشاريع والبناء",
+                "Projects and builds"
             ),
             how = BiText(
                 "تسجيل دخول جيتهاب الرسمي",
@@ -244,8 +244,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "بيرفع الفيديوهات ويقرأ أرقام القناة.",
-                "It uploads videos and reads the channel's numbers."
+                "فيديوهات القناة",
+                "Channel videos"
             ),
             how = BiText(
                 "تسجيل دخول جوجل الرسمي",
@@ -260,8 +260,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "بينشر على صفحتك ويقرأ اللي عليها.",
-                "It posts to your page and reads what is on it."
+                "الصفحة والمنشورات",
+                "Page and posts"
             ),
             how = BiText(
                 "تسجيل دخول ميتا الرسمي",
@@ -276,8 +276,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "بينشر صور وفيديو ويكتب الكابشن.",
-                "It posts photos and video, and writes the caption."
+                "صور وفيديو",
+                "Photos and video"
             ),
             how = BiText(
                 "تسجيل دخول ميتا الرسمي",
@@ -292,8 +292,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "بينشر الفيديوهات ويقرأ أرقام الحساب.",
-                "It posts videos and reads the account's numbers."
+                "فيديوهات الحساب",
+                "Account videos"
             ),
             how = BiText(
                 "تسجيل دخول تيك توك الرسمي",
@@ -308,8 +308,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "بيقرأ مكتبتك وقوائم التشغيل.",
-                "It reads your library and playlists."
+                "المكتبة وقوائم التشغيل",
+                "Library and playlists"
             ),
             how = BiText(
                 "تسجيل دخول سبوتيفاي الرسمي",
@@ -323,10 +323,7 @@ object ConnectorCatalog {
                 "It reads your playlists and favourites — it opens the site in the app's browser, you sign in once, and the session stays saved. If the site asks for a check or a captcha, I tell you which step needs you and wait."
             ),
             worksHere = true, free = true, worth = true,
-            note = BiText(
-                "بيقرأ قوائم التشغيل والمفضّلة — بتفتح الموقع في متصفح التطبيق وتسجل دخولك مرة واحدة، والجلسة بتفضل محفوظة. لو الموقع طلب تحقق أو كابتشا، بقولّك الخطوة اللي محتاجاك وبستنى.",
-                "It reads your playlists and favourites — it opens the site in the app's browser, you sign in once, and the session stays saved. If the site asks for a check or a captcha, I tell you which step needs you and wait."
-            ),
+            note = BiText("قوائم التشغيل والمفضلة", "Playlists and favourites"),
             how = BiText(
                 "بالمتصفح جوه التطبيق",
                 "In the app's own browser"
@@ -340,10 +337,7 @@ object ConnectorCatalog {
                 "It creates a store, adds products and reads orders — it opens the site in the app's browser, you sign in once, and the session stays saved. If the site asks for a check or a captcha, I tell you which step needs you and wait."
             ),
             worksHere = true, free = true, worth = true,
-            note = BiText(
-                "بيعمل متجر ويضيف منتجات ويقرأ الطلبات — بتفتح الموقع في متصفح التطبيق وتسجل دخولك مرة واحدة، والجلسة بتفضل محفوظة. لو الموقع طلب تحقق أو كابتشا، بقولّك الخطوة اللي محتاجاك وبستنى.",
-                "It creates a store, adds products and reads orders — it opens the site in the app's browser, you sign in once, and the session stays saved. If the site asks for a check or a captcha, I tell you which step needs you and wait."
-            ),
+            note = BiText("المتجر والطلبات", "Store and orders"),
             how = BiText(
                 "بالمتصفح جوه التطبيق",
                 "In the app's own browser"
@@ -358,8 +352,8 @@ object ConnectorCatalog {
             ),
             worksHere = true, free = true, worth = true,
             note = BiText(
-                "بيقرأ الاجتماعات ويعمل اجتماع.",
-                "It reads meetings and creates one."
+                "الاجتماعات",
+                "Meetings"
             ),
             how = BiText(
                 "تسجيل دخول زووم الرسمي",
@@ -373,10 +367,7 @@ object ConnectorCatalog {
                 "It designs in Canva and takes copies of the designs — it opens the site in the app's browser, you sign in once, and the session stays saved. If the site asks for a check or a captcha, I tell you which step needs you and wait."
             ),
             worksHere = true, free = true, worth = true,
-            note = BiText(
-                "بيصمم على كانفا وياخد نسخ من التصاميم — بتفتح الموقع في متصفح التطبيق وتسجل دخولك مرة واحدة، والجلسة بتفضل محفوظة. لو الموقع طلب تحقق أو كابتشا، بقولّك الخطوة اللي محتاجاك وبستنى.",
-                "It designs in Canva and takes copies of the designs — it opens the site in the app's browser, you sign in once, and the session stays saved. If the site asks for a check or a captcha, I tell you which step needs you and wait."
-            ),
+            note = BiText("التصاميم", "Designs"),
             how = BiText(
                 "بالمتصفح جوه التطبيق",
                 "In the app's own browser"
@@ -390,10 +381,7 @@ object ConnectorCatalog {
                 "It reads your boards and pins — it opens the site in the app's browser, you sign in once, and the session stays saved. If the site asks for a check or a captcha, I tell you which step needs you and wait."
             ),
             worksHere = true, free = true, worth = true,
-            note = BiText(
-                "بيقرأ اللوحات وبيعمل بن — بتفتح الموقع في متصفح التطبيق وتسجل دخولك مرة واحدة، والجلسة بتفضل محفوظة. لو الموقع طلب تحقق أو كابتشا، بقولّك الخطوة اللي محتاجاك وبستنى.",
-                "It reads your boards and pins — it opens the site in the app's browser, you sign in once, and the session stays saved. If the site asks for a check or a captcha, I tell you which step needs you and wait."
-            ),
+            note = BiText("اللوحات", "Boards"),
             how = BiText(
                 "بالمتصفح جوه التطبيق",
                 "In the app's own browser"
@@ -407,10 +395,7 @@ object ConnectorCatalog {
                 "It reads posts and writes a post — it opens the site in the app's browser, you sign in once, and the session stays saved. If the site asks for a check or a captcha, I tell you which step needs you and wait."
             ),
             worksHere = true, free = true, worth = true,
-            note = BiText(
-                "بيقرأ المنشورات ويكتب تغريدة — بتفتح الموقع في متصفح التطبيق وتسجل دخولك مرة واحدة، والجلسة بتفضل محفوظة. لو الموقع طلب تحقق أو كابتشا، بقولّك الخطوة اللي محتاجاك وبستنى.",
-                "It reads posts and writes a post — it opens the site in the app's browser, you sign in once, and the session stays saved. If the site asks for a check or a captcha, I tell you which step needs you and wait."
-            ),
+            note = BiText("المنشورات", "Posts"),
             how = BiText(
                 "بالمتصفح جوه التطبيق",
                 "In the app's own browser"

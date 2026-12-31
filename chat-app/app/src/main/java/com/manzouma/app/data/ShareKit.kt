@@ -26,14 +26,27 @@ object ShareKit {
      * Files he owns inside the app, handed to the sheet through the app's own provider, so
      * the other app can read them without any storage permission.
      */
+
+    /** Only chat media is shared in place; anything else is copied to share staging first. */
+    private fun shareable(context: Context, file: File): File? {
+        val media = File(context.filesDir, "chat/media").canonicalFile
+        val canonical = runCatching { file.canonicalFile }.getOrNull() ?: return null
+        if (canonical.path.startsWith(media.path + File.separator)) return canonical
+        val staging = File(context.filesDir, "share").apply { mkdirs() }
+        val safe = canonical.name.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "file" }
+        val dest = File(staging, System.currentTimeMillis().toString() + "-" + safe)
+        return runCatching { canonical.copyTo(dest, overwrite = false); dest }.getOrNull()
+    }
+
     fun shareFiles(context: Context, paths: List<String>, text: String = "") {
         // The file and its uri travel together: a path that failed to convert used to stay
         // in the list while its uri did not, so the mime was read from a different file than
         // the one being shared (review, ١٥ ديسمبر).
         val shared = paths.mapNotNull { path ->
             runCatching {
-                val file = File(path)
-                if (!file.isFile) return@runCatching null
+                val raw = File(path)
+                if (!raw.isFile) return@runCatching null
+                val file = shareable(context, raw) ?: return@runCatching null
                 file to FileProvider.getUriForFile(
                     context,
                     "${context.packageName}.fileprovider",
@@ -68,8 +81,9 @@ object ShareKit {
 
     /** «افتح»: the file goes to the app that reads it, straight from the bubble (بند ٣٢). */
     fun openFile(context: Context, path: String, mime: String? = null) {
-        val file = File(path)
-        if (!file.isFile) return
+        val raw = File(path)
+        if (!raw.isFile) return
+        val file = shareable(context, raw) ?: return
         val uri = runCatching {
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         }.onFailure {

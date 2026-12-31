@@ -1,7 +1,6 @@
 package com.manzouma.app.data
 
 import com.manzouma.app.net.NoraApi
-import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import java.io.File
 
@@ -71,8 +70,8 @@ object PlanTools {
         )
     )
 
-    fun run(target: String, values: Map<String, String>): BiText = runBlocking {
-        when (target) {
+    suspend fun run(target: String, values: Map<String, String>): BiText {
+        return when (target) {
             "plan_new" -> create(values)
             "plan_list" -> list()
             "plan_show" -> show(values["plan"].orEmpty())

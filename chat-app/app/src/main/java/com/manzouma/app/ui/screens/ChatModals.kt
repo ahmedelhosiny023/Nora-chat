@@ -389,13 +389,9 @@ private fun connectionRows(
         id = connector.id,
         name = short,
         initial = short.take(1).uppercase(),
-        // How it connects, said plainly, then what it does: the provider's own sign-in for the
-        // ones that have a real OAuth flow, or "not available yet" and what is missing for the
-        // rest. A blocked row says why, in the worker's own few words.
-        line = state.blockedAccounts[connector.id]
-            ?: listOf(connector.how.get(lang), connector.note.get(lang))
-                .filter { it.isNotBlank() }
-                .joinToString(" — "),
+        // One short line under the name: what the service is for, nothing more.
+        // A blocked row says why instead, in the worker's own few words.
+        line = state.blockedAccounts[connector.id] ?: connector.note.get(lang),
         state = when {
             // No open API worth using: it connects in the app's own browser.
             connector.via == "browser" -> ConnectState.BROWSER
@@ -432,10 +428,6 @@ private fun ChatAttachOverlay(w: ModalsWiring) {
             onPickFile = {
                 w.overlays.attachMenuOpen.value = false
                 w.picks.onPickFile()
-            },
-            onOpenVault = {
-                w.overlays.attachMenuOpen.value = false
-                w.overlays.vaultOpen.value = true
             },
             onDismiss = { w.overlays.attachMenuOpen.value = false }
         )

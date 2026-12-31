@@ -77,6 +77,14 @@ class InAppBrowser private constructor(private val context: Context) {
                 w.setBackgroundColor(0xFF0B0B0F.toInt())
                 WebView.setWebContentsDebuggingEnabled(false)
                 w.webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: android.webkit.WebResourceRequest?
+                    ): Boolean {
+                        val scheme = request?.url?.scheme?.lowercase()
+                        return scheme != "https" && scheme != "about"
+                    }
+
                     override fun onPageFinished(view: WebView?, url: String?) {
                         super.onPageFinished(view, url)
                         lastUrl = url ?: lastUrl
@@ -125,7 +133,16 @@ class InAppBrowser private constructor(private val context: Context) {
                             request: android.webkit.WebResourceRequest?,
                             error: android.webkit.WebResourceError?
                         ) {
-                            if (cont.isActive) cont.resume(false)
+                            // A failed favicon/tracker must not fail the whole page.
+                            if (request?.isForMainFrame == true && cont.isActive) cont.resume(false)
+                        }
+
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView?,
+                            request: android.webkit.WebResourceRequest?
+                        ): Boolean {
+                            val scheme = request?.url?.scheme?.lowercase()
+                            return scheme != "https" && scheme != "about"
                         }
                     }
                     w.loadUrl(clean)
@@ -184,19 +201,37 @@ class InAppBrowser private constructor(private val context: Context) {
 
     /** Types into one numbered field. A password field only takes a value from the vault. */
     suspend fun type(index: Int, text: String): String = gate.withLock {
-        val el = lastElements.getOrNull(index - 1)
+        val before = lastElements.getOrNull(index - 1)
             ?: return@withLock "مفيش خانة رقم " + index + "."
+        val fresh = readUnlocked() ?: return@withLock "ما قدرتش أقرا الصفحة قبل الكتابة."
+        val el = fresh.elements.getOrNull(index - 1)
+            ?: return@withLock "الخانة رقم " + index + " اختفت من الصفحة."
+        if (el.label != before.label || el.password != before.password) {
+            return@withLock "الخانة اتغيّرت — ما كتبتش. اقرا الصفحة تاني."
+        }
         if (el.password && !fromVault) {
             return@withLock "خانة باسورد: القيمة بتيجي من الخزنة بس، مش من الكلام."
         }
         val payload = JSONObject.quote(text)
-        val ok = eval(JS_TYPE.replace("__N__", index.toString()).replace("__TEXT__", payload))
+        val guard = if (fromVault) "1" else "0"
+        val ok = eval(
+            JS_TYPE.replace("__N__", index.toString())
+                .replace("__TEXT__", payload)
+                .replace("__VAULT__", guard)
+        )
+        if (ok != null && ok.contains("password")) {
+            return@withLock "الخانة بقت خانة باسورد — ما كتبتش فيها من الكلام."
+        }
         if (ok == null || !ok.contains("ok")) return@withLock "الكتابة ما وصلتش للخانة."
         "كتبت في «" + el.label.ifBlank { el.role } + "»."
     }
 
     /** Fills a login from the vault: the username field and the password field, in one go. */
     suspend fun fillLogin(user: String, password: String): String = gate.withLock {
+        val here = withContext(Dispatchers.Main) { webView().url.orEmpty() }
+        if (!here.startsWith("https://")) {
+            return@withLock "الصفحة مش https — ما مليتش الباسورد فيها."
+        }
         val payloadUser = JSONObject.quote(user)
         val payloadPass = JSONObject.quote(password)
         val res = eval(JS_FILL_LOGIN.replace("__USER__", payloadUser).replace("__PASS__", payloadPass))
@@ -282,7 +317,8 @@ class InAppBrowser private constructor(private val context: Context) {
     private fun normalise(url: String): String {
         val t = url.trim()
         return when {
-            t.startsWith("https://") || t.startsWith("http://") -> t
+            t.startsWith("https://") -> t
+            t.startsWith("http://") -> "https://" + t.removePrefix("http://")
             t.contains(" ") || !t.contains(".") ->
                 "https://www.google.com/search?q=" + android.net.Uri.encode(t)
             else -> "https://" + t
@@ -387,8 +423,8 @@ class InAppBrowser private constructor(private val context: Context) {
                 if(r.width<=0||r.height<=0) continue;
                 var st=getComputedStyle(el);
                 if(st.visibility==='hidden'||st.display==='none'||st.opacity==='0') continue;
-                var lab=(el.getAttribute('aria-label')||el.innerText||el.value||el.getAttribute('placeholder')||el.name||'').replace(/\s+/g,' ').trim().slice(0,80);
                 var isPw=(el.getAttribute('type')||'')==='password';
+                var lab=(el.getAttribute('aria-label')||el.innerText||(isPw?'':el.value)||el.getAttribute('placeholder')||el.name||'').replace(/\s+/g,' ').trim().slice(0,80);
                 out.push({i:++i,role:(el.tagName||'').toLowerCase(),label:lab,
                   value:isPw?'***':((el.value||'')+'').slice(0,60),password:isPw,
                   x:Math.round((r.left+r.width/2)/W*1000),y:Math.round((r.top+r.height/2)/H*1000),
@@ -430,6 +466,7 @@ class InAppBrowser private constructor(private val context: Context) {
                 i++; if(i===n){el=e;break}
               }
               if(!el) return 'missing';
+              if((el.getAttribute('type')||'')==='password' && __VAULT__!==1) return 'password';
               el.focus();
               var proto=(el.tagName==='TEXTAREA')?window.HTMLTextAreaElement.prototype:window.HTMLInputElement.prototype;
               var setter=Object.getOwnPropertyDescriptor(proto,'value');

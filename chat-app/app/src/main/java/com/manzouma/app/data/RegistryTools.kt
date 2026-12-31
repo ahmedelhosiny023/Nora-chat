@@ -2,7 +2,6 @@ package com.manzouma.app.data
 
 import android.content.Context
 import com.manzouma.app.net.NoraApi
-import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 
 /**
@@ -63,8 +62,8 @@ object RegistryTools {
         )
     )
 
-    fun run(target: String, values: Map<String, String>): BiText = runBlocking {
-        when (target) {
+    suspend fun run(target: String, values: Map<String, String>): BiText {
+        return when (target) {
             "registry_list" -> list()
             "registry_add" -> add(values)
             "registry_probe" -> probe(values["name"].orEmpty())

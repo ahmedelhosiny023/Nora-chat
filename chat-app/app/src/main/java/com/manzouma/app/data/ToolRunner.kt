@@ -60,8 +60,8 @@ object ToolRunner {
                 val code = connection.responseCode
                 if (code !in 200..299) throw IOException("answer was " + code)
                 val stream = connection.inputStream
-                val text = stream.use { it.readBytes().toString(Charsets.UTF_8) }
-                text.take(MAX_BODY)
+                // Cap while reading: a huge body never lands whole in memory.
+                stream.use { LimitedRead.text(it, MAX_BODY.toLong()) }
             } finally {
                 connection.disconnect()
             }

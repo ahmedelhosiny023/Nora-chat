@@ -156,11 +156,6 @@ object VerifyLayer {
         }
     }
 
-    fun run(target: String, values: Map<String, String>): BiText = runBlockingCheck(
-        values["claim"].orEmpty(),
-        values["path"].orEmpty()
-    )
-
-    private fun runBlockingCheck(claim: String, path: String): BiText =
-        kotlinx.coroutines.runBlocking { check(claim, path) }
+    suspend fun run(target: String, values: Map<String, String>): BiText =
+        check(values["claim"].orEmpty(), values["path"].orEmpty())
 }

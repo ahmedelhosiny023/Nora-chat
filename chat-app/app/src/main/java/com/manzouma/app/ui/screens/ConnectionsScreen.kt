@@ -17,7 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -106,30 +109,15 @@ private fun ConnectionCard(
         sheen = false,
         rimGlow = true
     ) {
+        // Ahmed likes the connect button on the right: pin this row LTR
+        // (name, button) whatever the page direction is.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color(0xFF38BDF8).copy(alpha = 0.9f), Color(0xFF6366F1).copy(alpha = 0.9f))
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = row.initial,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White
-                )
-            }
-            Spacer(Modifier.size(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = row.name,
@@ -140,7 +128,9 @@ private fun ConnectionCard(
                 Text(
                     text = row.line,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                    color = Color.White.copy(alpha = 0.66f)
+                    color = Color.White.copy(alpha = 0.66f),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
             Spacer(Modifier.size(10.dp))
@@ -197,6 +187,7 @@ private fun ConnectionCard(
                     onClick = onConnect
                 )
             }
+        }
         }
     }
 }

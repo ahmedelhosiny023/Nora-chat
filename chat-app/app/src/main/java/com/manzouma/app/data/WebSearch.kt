@@ -53,7 +53,7 @@ object WebSearch {
             readTimeout = 30_000
         }
         return try {
-            connection.inputStream.bufferedReader().readText()
+            connection.inputStream.use { LimitedRead.text(it, 2L * 1024 * 1024) }
         } finally {
             connection.disconnect()
         }

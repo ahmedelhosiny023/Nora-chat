@@ -108,9 +108,9 @@ object AdVideo {
         )
     )
 
-    fun run(target: String, values: Map<String, String>): BiText = kotlinx.coroutines.runBlocking {
+    suspend fun run(target: String, values: Map<String, String>): BiText {
         if (target != "ad_video") {
-            return@runBlocking BiText("أداة إعلان مش معروفة: $target", "Unknown ad tool: $target")
+            return BiText("أداة إعلان مش معروفة: $target", "Unknown ad tool: $target")
         }
         val slots = Slots(
             hook = values["hook"].orEmpty(),
@@ -122,7 +122,7 @@ object AdVideo {
             seconds = values["seconds"]?.toIntOrNull() ?: 15
         )
         val gap = missing(slots)
-        if (gap != null) {
+        return if (gap != null) {
             BiText(gap, gap)
         } else {
             val note = "إعلان " + slots.seconds + " ثانية: هوك «" + slots.hook.take(40) + "»"

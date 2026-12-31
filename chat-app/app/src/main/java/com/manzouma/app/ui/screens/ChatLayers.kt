@@ -1,5 +1,7 @@
 package com.manzouma.app.ui.screens
 
+import com.manzouma.app.data.toArabicDigits
+
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.core.content.edit
 import com.manzouma.app.data.ChatAttachment
@@ -239,10 +241,6 @@ private fun deepLabel(lang: AppLanguage, on: Boolean, left: Int?): String {
     return "$name · $state" + count.orEmpty()
 }
 
-private fun Int.toArabicDigits(): String {
-    val digits = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
-    return toString().map { if (it in '0'..'9') digits[it - '0'] else it }.joinToString("")
-}
 
 /**
  * The search layer: the hits the page finds in its own thread, the store's own search a
@@ -328,7 +326,6 @@ internal fun ChatAttachMenu(
     onPickPhoto: () -> Unit,
     onPickVideo: () -> Unit,
     onPickFile: () -> Unit,
-    onOpenVault: () -> Unit,
     onDismiss: () -> Unit
 ) {
             ChatGlassMenu(
@@ -355,12 +352,7 @@ internal fun ChatAttachMenu(
                     tag = "attach_file",
                     onPick = onPickFile
                 )
-                // The vault opens over the chat, never as a screen of its own.
-                AttachMenuItem(
-                    label = BiText("الخزنة", "Vault").get(lang),
-                    tag = "attach_vault",
-                    onPick = onOpenVault
-                )
+                // The vault lives in Settings, not here (Ahmed).
             }
 }
 

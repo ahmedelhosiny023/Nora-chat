@@ -80,8 +80,12 @@ fun chatTopics(
     // were last spoken about, each with its root and every answer under it (Ahmed,
     // ١٤ ديسمبر).
     val grouped = linkedMapOf<String, MutableList<ChatMessage>>()
+    // Messages with no explicit topic are the main conversation: one thread,
+    // not a new topic per word (Ahmed). Its root is its first message.
+    val mainTopicId = messages.firstOrNull { it.topicId == null }?.id
     messages.forEach { message ->
-        grouped.getOrPut(message.topic) { mutableListOf() }.add(message)
+        val key = message.topicId ?: mainTopicId ?: message.id
+        grouped.getOrPut(key) { mutableListOf() }.add(message)
     }
     return grouped.entries.map { (topicId, group) ->
         val root = group.firstOrNull { it.id == topicId } ?: group.first()

@@ -105,8 +105,8 @@ object QuranVideo {
         return out
     }
 
-    fun run(target: String, values: Map<String, String>): BiText = kotlinx.coroutines.runBlocking {
-        when (target) {
+    suspend fun run(target: String, values: Map<String, String>): BiText {
+        return when (target) {
             "quran_video" -> {
                 val audio = values["audio"].orEmpty()
                 val image = values["image"].orEmpty()
@@ -145,8 +145,8 @@ object ImageTools {
         )
     )
 
-    fun run(target: String, values: Map<String, String>): BiText = kotlinx.coroutines.runBlocking {
-        when (target) {
+    suspend fun run(target: String, values: Map<String, String>): BiText {
+        return when (target) {
             "image_generate" -> {
                 val prompt = values["prompt"].orEmpty()
                 if (prompt.isBlank()) {

@@ -23,7 +23,12 @@ fun newMessagesLabel(count: Int, lang: AppLanguage): String {
 }
 
 /** The count the way the app writes it in Arabic: ١٣, not 13. */
-internal fun Int.toArabicDigits(): String {
+fun Int.toArabicDigits(): String {
     val digits = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
     return toString().map { if (it in '0'..'9') digits[it - '0'] else it }.joinToString("")
 }
+
+fun Long.toArabicDigits(): String = toString().toArabicDigits()
+
+fun String.toArabicDigits(): String =
+    map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")

@@ -133,4 +133,35 @@ class ToolActsTest {
         // No path named: it asks which file, instead of writing somewhere by guess.
         assertTrue(ToolActs.plan(registry, "project_write", JSONObject()) is ToolAct.Refused)
     }
+
+    /** The 16 tools that were advertised but shadowed by ToolCalls.handles(). */
+    @Test
+    fun formerlyDeadToolsReachRealHandlers() {
+        val registry = registry()
+        val screenActions = listOf(
+            "vault_ask", "vault_new", "account_setup", "youtube_upload",
+            "channel_study", "image_text", "project_review"
+        )
+        screenActions.forEach { assertTrue(it, !ToolCalls.handles(it)) }
+        val args = JSONObject()
+            .put("label", "x").put("platform", "x").put("channel", "x")
+            .put("title", "x").put("number", "0100").put("text", "hi")
+            .put("seconds", "1").put("who", "x").put("repo", "a/b")
+            .put("path", "a.txt").put("content", "x")
+        val sixteen = listOf(
+            "call_place", "call_say", "call_listen", "call_end", "call_state",
+            "messenger_call", "vault_ask", "vault_new", "account_setup",
+            "youtube_upload", "channel_study", "image_text", "project_review",
+            "project_checks", "github_push", "github_repo_remove"
+        )
+        val refused = sixteen.filter {
+            ToolActs.plan(registry, it, args, hasFile = true) is ToolAct.Refused
+        }
+        assertEquals("dead tools still refused", emptyList<String>(), refused)
+        // Repo deletion must need his word, never run ungated.
+        assertEquals(
+            ToolNeeds.HIS_WORD,
+            registry.all().first { it.id == "github_repo_remove" }.needs
+        )
+    }
 }
