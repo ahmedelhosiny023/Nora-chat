@@ -86,7 +86,10 @@ object NoraBrain {
         // A picture made for this answer, base64, to be written to a file and shown. It
         // arrives inside the reply, which is why the whole body must be read.
         val imageBase64: String? = null,
-        val imageMime: String? = null
+        val imageMime: String? = null,
+        // A spoken version of this reply, as a signed link the phone downloads once. The
+        // voice bubble that plays his own notes plays this file the same way.
+        val audioUrl: String? = null
     )
 
     /**
@@ -232,7 +235,8 @@ object NoraBrain {
             imageBase64 = answer.optJSONObject("image")
                 ?.text("image_base64")
                 ?.takeIf { it.isNotBlank() },
-            imageMime = answer.optJSONObject("image")?.text("mime")?.takeIf { it.isNotBlank() }
+            imageMime = answer.optJSONObject("image")?.text("mime")?.takeIf { it.isNotBlank() },
+            audioUrl = answer.text("audio_url").takeIf { it.isNotBlank() }
         )
     }
 

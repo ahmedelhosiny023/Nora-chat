@@ -996,3 +996,18 @@ wants network access **and** a key. The result is shown in plain words, never a 
 
 This is part of the tool-adding flow, not a separate feature: the check sits between "the
 agent can add a tool" and "the tool runs".
+
+## Voice reply, app side (31 Dec, after the Muse sync b8d4463)
+
+Added on top of the sync, nothing Muse wrote was changed or removed:
+
+- `chat/VoiceReply.kt` — downloads the signed voice link to the app's own cache, 12 MB cap.
+- `chat/NoraBrain.kt` — `Reply.audioUrl` read from `audio_url` in the answer.
+- `ui/ChatHost.kt` — after the answer bubble, if `audioUrl` is there the file is downloaded and
+  added as a voice bubble (the same player that plays his own voice notes). A failed download
+  adds a short line saying the voice did not arrive; the text answer is untouched.
+
+Server side (worker `nora-ai`): `POST /say` and an optional `voice_reply: true` on `/chat`
+that returns `audio_url` for the same words. Proved on preview version `3570608b`:
+`/chat` with `voice_reply` returned a reply plus `audio_url`, and the link served a 244,410 byte
+24 kHz mono WAV.

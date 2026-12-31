@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.manzouma.app.chat.MediaTools
 import com.manzouma.app.chat.NoraBrain
+import com.manzouma.app.chat.VoiceReply
 import com.manzouma.app.chat.RecordLookup
 import com.manzouma.app.data.AppConfig
 import com.manzouma.app.data.AppLanguage
@@ -2386,6 +2387,25 @@ class ChatHost(private val scope: CoroutineScope, context: Context) {
                                 BiText(
                                     "الصورة اتولدت بس ما قدرت أحفظها على الموبايل: " + (error.message ?: "").take(60),
                                     "The picture was made but I could not save it: " + (error.message ?: "").take(60)
+                                ),
+                                null,
+                                message.topicId
+                            )
+                        }
+                    }
+                    // A spoken version of the answer: the worker hands a signed link, the phone
+                    // downloads it once, and the same voice bubble that plays his own notes plays
+                    // it. The text answer above stands whether or not this works.
+                    reply.audioUrl?.let { url ->
+                        runCatching {
+                            val file = VoiceReply.cacheFile(appContext.filesDir, url)
+                            if (!file.exists() || file.length() == 0L) VoiceReply.fetch(url, file)
+                            addNora(BiText("", ""), file, message.topicId)
+                        }.onFailure { error ->
+                            addNora(
+                                BiText(
+                                    "الصوت ما وصلش الموبايل: " + (error.message ?: "").take(60),
+                                    "The voice did not reach the phone: " + (error.message ?: "").take(60)
                                 ),
                                 null,
                                 message.topicId
